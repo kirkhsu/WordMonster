@@ -1,0 +1,5 @@
+tags:
+  # End-to-end tests against real third-party decks in apkgs/ (not committed).
+  # Skip with: flutter test --exclude-tags integration
+  integration:
+    timeout: 3x

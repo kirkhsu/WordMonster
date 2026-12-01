@@ -1,0 +1,203 @@
+import 'package:material_ui/material_ui.dart';
+
+/// Chart colors validated with the dataviz palette checker against the app's
+/// Material 3 surfaces (light #fdf7ff, dark #141218). Do not change without
+/// re-running the validator.
+abstract final class ChartColors {
+	/// Single-series bars (magnitude over time).
+	static Color series(Brightness brightness) =>
+		brightness == Brightness.dark ? const Color(0xFF519CED) : const Color(0xFF2370CD);
+
+	/// Ordinal ramp for the four mastery stages, least to most mastered.
+	/// Light: lightest step clears 2.29:1; dark: darkest step clears 2.65:1.
+	static List<Color> masteryRamp(Brightness brightness) => brightness == Brightness.dark
+		? const [Color(0xFF1757AC), Color(0xFF257DE0), Color(0xFF6AABF1), Color(0xFFB6D5F8)]
+		: const [Color(0xFF6AABF1), Color(0xFF257DE0), Color(0xFF1757AC), Color(0xFF0E3D7E)];
+}
+
+/// One bar of a [SimpleBarChart].
+final class BarDatum {
+	const BarDatum({required this.label, required this.value, required this.tooltip});
+
+	/// Short x-axis label (e.g. 12/03).
+	final String label;
+	final int value;
+
+	/// Text shown on hover / long press and read by screen readers.
+	final String tooltip;
+}
+
+/// Single-series vertical bar chart: thin bars anchored to a baseline with
+/// 4px rounded data ends and a 2px gap, a recessive baseline, sparse x labels,
+/// a max label instead of a grid, and a per-bar tooltip whose hit target is
+/// the whole column (larger than the mark).
+class SimpleBarChart extends StatelessWidget {
+	const SimpleBarChart({super.key, required this.data, required this.maxLabel, this.height = 140});
+
+	final List<BarDatum> data;
+	final String Function(int max) maxLabel;
+	final double height;
+
+	static const double maxBarWidth = 24;
+
+	@override
+	Widget build(BuildContext context) {
+		final theme = Theme.of(context);
+		final color = ChartColors.series(theme.brightness);
+		final maxValue = data.fold<int>(0, (max, d) => d.value > max ? d.value : max);
+		final labelStyle = theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+		final labelled = {0, data.length ~/ 2, data.length - 1};
+
+		return Column(
+			crossAxisAlignment: CrossAxisAlignment.start,
+			children: [
+				Text(maxLabel(maxValue), style: labelStyle),
+				const SizedBox(height: 4),
+				SizedBox(
+					height: height,
+					child: Row(
+						crossAxisAlignment: CrossAxisAlignment.end,
+						children: [
+							for (final datum in data)
+								Expanded(
+									child: Tooltip(
+										message: datum.tooltip,
+										child: Semantics(
+											label: datum.tooltip,
+											child: Container(
+												// Transparent column = generous hit target.
+												color: Colors.transparent,
+												alignment: Alignment.bottomCenter,
+												padding: const EdgeInsets.symmetric(horizontal: 1),
+												child: FractionallySizedBox(
+													heightFactor: maxValue == 0 ? 0 : datum.value / maxValue,
+													// Thin marks: at most 24px wide however wide the screen is.
+													child: Center(
+														child: Container(
+															constraints: const BoxConstraints(maxWidth: maxBarWidth),
+															decoration: BoxDecoration(
+																color: color,
+																borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
+															),
+														),
+													),
+												),
+											),
+										),
+									),
+								),
+						],
+					),
+				),
+				Divider(height: 1, thickness: 1, color: theme.colorScheme.outlineVariant),
+				const SizedBox(height: 4),
+				Row(
+					children: [
+						for (var i = 0; i < data.length; i++)
+							Expanded(
+								child: labelled.contains(i)
+									? Text(data[i].label, style: labelStyle, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.visible, softWrap: false)
+									: const SizedBox.shrink(),
+							),
+					],
+				),
+			],
+		);
+	}
+}
+
+/// One segment of a [SegmentedBar].
+final class Segment {
+	const Segment({required this.label, required this.value, required this.color});
+
+	final String label;
+	final int value;
+	final Color color;
+}
+
+/// Part-to-whole horizontal bar with a 2px surface gap between segments,
+/// followed by a legend that always shows label, count and share, so identity
+/// never depends on color alone.
+class SegmentedBar extends StatelessWidget {
+	const SegmentedBar({super.key, required this.segments, required this.legendText});
+
+	final List<Segment> segments;
+	final String Function(Segment segment, int percent) legendText;
+
+	@override
+	Widget build(BuildContext context) {
+		final theme = Theme.of(context);
+		final total = segments.fold<int>(0, (sum, s) => sum + s.value);
+		final visible = segments.where((s) => s.value > 0).toList();
+		return Column(
+			crossAxisAlignment: CrossAxisAlignment.start,
+			children: [
+				ClipRRect(
+					borderRadius: BorderRadius.circular(4),
+					child: SizedBox(
+						height: 20,
+						child: Row(
+							children: [
+								for (var i = 0; i < visible.length; i++)
+									Expanded(
+										flex: visible[i].value,
+										child: Tooltip(
+											message: legendText(visible[i], _percent(visible[i].value, total)),
+											child: Container(
+												margin: EdgeInsets.only(left: i == 0 ? 0 : 2),
+												color: visible[i].color,
+											),
+										),
+									),
+							],
+						),
+					),
+				),
+				const SizedBox(height: 12),
+				for (final segment in segments)
+					Padding(
+						padding: const EdgeInsets.symmetric(vertical: 2),
+						child: Row(
+							children: [
+								Container(
+									width: 12,
+									height: 12,
+									decoration: BoxDecoration(color: segment.color, borderRadius: BorderRadius.circular(2)),
+								),
+								const SizedBox(width: 8),
+								Text(legendText(segment, _percent(segment.value, total)), style: theme.textTheme.bodyMedium),
+							],
+						),
+					),
+			],
+		);
+	}
+
+	static int _percent(int value, int total) => total == 0 ? 0 : (value * 100 / total).round();
+}
+
+/// Collapsible table with the exact numbers behind a chart (accessibility).
+class ChartDataTable extends StatelessWidget {
+	const ChartDataTable({super.key, required this.title, required this.columns, required this.rows});
+
+	final String title;
+	final (String, String) columns;
+	final List<(String, String)> rows;
+
+	@override
+	Widget build(BuildContext context) {
+		return ExpansionTile(
+			title: Text(title, style: Theme.of(context).textTheme.labelLarge),
+			tilePadding: EdgeInsets.zero,
+			children: [
+				Table(
+					columnWidths: const {0: FlexColumnWidth(), 1: IntrinsicColumnWidth()},
+					children: [
+						TableRow(children: [Text(columns.$1), Text(columns.$2)]),
+						for (final row in rows) TableRow(children: [Text(row.$1), Text(row.$2, textAlign: TextAlign.end)]),
+					],
+				),
+			],
+		);
+	}
+}

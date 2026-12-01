@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "species": [
+    { "id": "inkblot", "name": "墨漬怪", "rarity": "common", "baseHp": 5, "attack": 1, "sprite": "assets/monsters/sprites/inkblot.png" },
+    { "id": "typo_sprite", "name": "錯字精", "rarity": "common", "baseHp": 5, "attack": 1, "sprite": "assets/monsters/sprites/typo_sprite.png" },
+    { "id": "page_mite", "name": "書頁蟲", "rarity": "common", "baseHp": 5, "attack": 1, "sprite": "assets/monsters/sprites/page_mite.png" },
+    { "id": "grammar_golem", "name": "文法石像", "rarity": "rare", "baseHp": 6, "attack": 1, "sprite": "assets/monsters/sprites/grammar_golem.png" },
+    { "id": "syllable_serpent", "name": "音節蛇", "rarity": "rare", "baseHp": 7, "attack": 1, "sprite": "assets/monsters/sprites/syllable_serpent.png" },
+    { "id": "lexicon_lynx", "name": "詞彙山貓", "rarity": "rare", "baseHp": 7, "attack": 1, "sprite": "assets/monsters/sprites/lexicon_lynx.png" },
+    { "id": "thesaurus_drake", "name": "同義飛龍", "rarity": "epic", "baseHp": 8, "attack": 2, "sprite": "assets/monsters/sprites/thesaurus_drake.png" },
+    { "id": "etymology_phoenix", "name": "字源火鳥", "rarity": "epic", "baseHp": 8, "attack": 2, "sprite": "assets/monsters/sprites/etymology_phoenix.png" },
+    { "id": "polyglot_hydra", "name": "多語九頭蛇", "rarity": "epic", "baseHp": 8, "attack": 2, "sprite": "assets/monsters/sprites/polyglot_hydra.png" }
+  ]
+}
