@@ -105,6 +105,9 @@ web: ## 編譯離線可用的 Flutter Web 版 (含 CanvasKit 與 sqlite3.wasm)
 	$(FLUTTER) build web --release --no-web-resources-cdn --no-wasm-dry-run
 
 webos: web ## 打包 LG webOS TV .ipk 安裝檔 (自動同步 pubspec.yaml 版號)
+ifdef IS_WIN_CMD
+	@powershell -NoProfile -ExecutionPolicy Bypass -File tool/package_webos.ps1 -AppId "$(APP_ID)" -Version "$(SEMVER)" -Maintainer "$(MAINTAINER)" -StageDir "$(WEBOS_STAGE)" -PkgStageDir "$(WEBOS_PKG_STAGE)" -OutputIpk "$(WEBOS_IPK)"
+else
 	@rm -rf "$(WEBOS_STAGE)" "$(WEBOS_PKG_STAGE)" "$(WEBOS_IPK)"
 	@mkdir -p "$(WEBOS_STAGE)" build/webos
 	@cp -a build/web/. "$(WEBOS_STAGE)/"
@@ -135,6 +138,7 @@ webos: web ## 打包 LG webOS TV .ipk 安裝檔 (自動同步 pubspec.yaml 版�
 		(cd "$(WEBOS_PKG_STAGE)" && ar rcs "../../../$(WEBOS_IPK)" debian-binary control.tar.gz data.tar.gz); \
 	fi
 	@echo "Built: $(WEBOS_IPK)"
+endif
 
 apk: ## 打包 Android Release APK
 	$(FLUTTER) build apk --release
