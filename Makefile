@@ -6,10 +6,17 @@ BINARY_NAME := word_monster
 APP_ID := com.kirkhsu.wordmonster
 MAINTAINER ?= WordMonster <dev@wordmonster.local>
 
+IS_WIN_CMD := $(and $(filter Windows_NT,$(OS)),$(if $(MSYSTEM),,1))
+
+ifdef IS_WIN_CMD
+RAW_VERSION := $(patsubst version:%,%,$(firstword $(filter version:%,$(subst version: ,version:,$(strip $(file < pubspec.yaml))))))
+ARCH := amd64
+else
 RAW_VERSION := $(shell awk '/^version:/ {print $$2; exit}' pubspec.yaml)
+ARCH := $(shell dpkg --print-architecture 2>/dev/null || echo amd64)
+endif
 SEMVER := $(word 1,$(subst +, ,$(RAW_VERSION)))
 DEB_VERSION := $(subst +,-,$(RAW_VERSION))
-ARCH := $(shell dpkg --print-architecture 2>/dev/null || echo amd64)
 LINUX_ARCH := $(if $(filter arm64,$(ARCH)),arm64,x64)
 
 LINUX_BUNDLE := build/linux/$(LINUX_ARCH)/release/bundle
@@ -23,9 +30,13 @@ WEBOS_IPK := build/webos/$(APP_ID)_$(SEMVER)_all.ipk
 .PHONY: help analyze test linux deb deb-install deb-purge web webos apk appbundle ios clean
 
 help: ## 顯示可用指令與目前版本號
+ifdef IS_WIN_CMD
+	@powershell -NoProfile -Command "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; Write-Host 'WordMonster Build & Package (pubspec version: $(RAW_VERSION) -> deb: $(DEB_VERSION))'; Write-Host ''; Get-Content -Encoding UTF8 '$(firstword $(MAKEFILE_LIST))' | ForEach-Object { if ($$_ -match '^([a-zA-Z0-9_-]+):.*## (.*)$$') { Write-Host ('  {0,-14}' -f $$Matches[1]) -ForegroundColor Cyan -NoNewline; Write-Host (' ' + $$Matches[2]) } }"
+else
 	@echo "WordMonster Build & Package (pubspec version: $(RAW_VERSION) -> deb: $(DEB_VERSION))"
 	@echo ""
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+endif
 
 analyze: ## 執行靜態分析 (flutter analyze)
 	$(FLUTTER) analyze
@@ -135,5 +146,9 @@ ios: ## 編譯 iOS Release (不簽章，供後續 Xcode 封裝)
 	$(FLUTTER) build ios --release --no-codesign
 
 clean: ## 清除 build 與暫存檔
+ifdef IS_WIN_CMD
+	@powershell -NoProfile -Command "Remove-Item -Recurse -Force -ErrorAction SilentlyContinue build/deb, build/webos"
+else
 	rm -rf build/deb build/webos
+endif
 	$(FLUTTER) clean
