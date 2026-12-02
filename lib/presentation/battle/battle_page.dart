@@ -1,11 +1,13 @@
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/di/service_locator.dart';
 import '../../domain/domain.dart' show BattleStatus, DeckId, HitPoints, QuestionDirection;
 import '../../l10n/generated/app_localizations.dart';
+import '../common/adaptive_layout.dart';
 import '../common/error_messages.dart';
 import '../common/failure_view.dart';
 import '../monster/monster_avatar.dart';
@@ -57,171 +59,247 @@ class _AskingView extends StatelessWidget {
 		final question = state.question;
 		final outcome = state.outcome;
 		final rarityColor = colors.rarityColor(state.enemy.rarity);
+		final wide = AdaptiveLayout.isWide(context);
 
-		return ListView(
-			padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+		final hudRow = Row(
 			children: [
-				// Top HUD: question counter + player hearts
-				Row(
+				Container(
+					padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+					decoration: BoxDecoration(
+						color: scheme.secondaryContainer.withValues(alpha: 0.7),
+						borderRadius: BorderRadius.circular(999),
+					),
+					child: Text(
+						l10n.battleQuestionProgress(state.questionNumber, state.questionCount),
+						style: theme.textTheme.labelMedium?.copyWith(
+							color: scheme.onSecondaryContainer,
+							fontWeight: FontWeight.w700,
+						),
+					),
+				),
+				const Spacer(),
+				_Hearts(label: l10n.battleYourHp, hp: state.learnerHp),
+			],
+		);
+
+		final arenaStage = Container(
+			padding: EdgeInsets.fromLTRB(16, wide ? 24 : 14, 16, wide ? 20 : 14),
+			decoration: BoxDecoration(
+				gradient: RadialGradient(
+					center: const Alignment(0, -0.25),
+					radius: 1.15,
+					colors: [
+						rarityColor.withValues(alpha: 0.16),
+						scheme.surfaceContainerLow,
+					],
+				),
+				borderRadius: BorderRadius.circular(22),
+				border: Border.all(color: rarityColor.withValues(alpha: 0.3)),
+			),
+			child: Column(
+				mainAxisAlignment: MainAxisAlignment.center,
+				children: [
+					_Shake(
+						trigger: state.enemyHp.current,
+						child: MonsterAvatar(species: state.enemy, size: wide ? 184 : 124),
+					),
+					SizedBox(height: wide ? 16 : 8),
+					_HpBar(
+						label: l10n.battleEnemyHp(state.enemy.name),
+						hp: state.enemyHp,
+						barColor: rarityColor,
+						key: const Key('battle.enemyHp'),
+					),
+				],
+			),
+		);
+
+		final promptCard = Card(
+			child: Padding(
+				padding: EdgeInsets.symmetric(horizontal: wide ? 24 : 18, vertical: wide ? 20 : 16),
+				child: Column(
 					children: [
 						Container(
-							padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+							padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
 							decoration: BoxDecoration(
-								color: scheme.secondaryContainer.withValues(alpha: 0.7),
+								color: scheme.surfaceContainerHighest.withValues(alpha: 0.7),
 								borderRadius: BorderRadius.circular(999),
 							),
 							child: Text(
-								l10n.battleQuestionProgress(state.questionNumber, state.questionCount),
-								style: theme.textTheme.labelMedium?.copyWith(
-									color: scheme.onSecondaryContainer,
-									fontWeight: FontWeight.w700,
-								),
+								question.direction == QuestionDirection.enToZh ? l10n.battlePromptEnToZh : l10n.battlePromptZhToEn,
+								style: theme.textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant),
+								textAlign: TextAlign.center,
 							),
 						),
-						const Spacer(),
-						_Hearts(label: l10n.battleYourHp, hp: state.learnerHp),
+						const SizedBox(height: 10),
+						Text(
+							question.prompt,
+							key: const Key('battle.prompt'),
+							style: wide ? theme.textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w700) : theme.textTheme.headlineMedium,
+							textAlign: TextAlign.center,
+						),
 					],
 				),
-				const SizedBox(height: 12),
+			),
+		);
 
-				// Arena stage card with enemy avatar & animated HP bar
-				Container(
-					padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-					decoration: BoxDecoration(
-						gradient: RadialGradient(
-							center: const Alignment(0, -0.25),
-							radius: 1.15,
-							colors: [
-								rarityColor.withValues(alpha: 0.16),
-								scheme.surfaceContainerLow,
-							],
-						),
-						borderRadius: BorderRadius.circular(22),
-						border: Border.all(color: rarityColor.withValues(alpha: 0.3)),
+		final optionsList = [
+			for (var i = 0; i < question.options.length; i++)
+				Padding(
+					padding: const EdgeInsets.symmetric(vertical: 4),
+					child: _OptionButton(
+						key: Key('battle.option.$i'),
+						index: i,
+						text: question.options[i],
+						autofocus: wide && outcome == null && i == 0,
+						mark: outcome == null
+							? null
+							: i == outcome.correctIndex
+								? true
+								: i == state.selectedIndex
+									? false
+									: null,
+						onPressed: outcome == null ? () => cubit.answer(i) : null,
 					),
-					child: Column(
+				),
+		];
+
+		final feedbackWidgets = [
+			if (outcome != null) ...[
+				const SizedBox(height: 12),
+				Container(
+					padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+					decoration: BoxDecoration(
+						color: outcome.isCorrect ? colors.successContainer : colors.dangerContainer,
+						borderRadius: BorderRadius.circular(14),
+						border: Border.all(
+							color: (outcome.isCorrect ? colors.success : colors.danger).withValues(alpha: 0.35),
+						),
+					),
+					child: Row(
+						mainAxisAlignment: MainAxisAlignment.center,
 						children: [
-							_Shake(
-								trigger: state.enemyHp.current,
-								child: MonsterAvatar(species: state.enemy, size: 124),
+							Icon(
+								outcome.isCorrect ? Icons.bolt_rounded : Icons.heart_broken_rounded,
+								size: 20,
+								color: outcome.isCorrect ? colors.onSuccessContainer : colors.onDangerContainer,
 							),
-							const SizedBox(height: 8),
-							_HpBar(
-								label: l10n.battleEnemyHp(state.enemy.name),
-								hp: state.enemyHp,
-								barColor: rarityColor,
-								key: const Key('battle.enemyHp'),
+							const SizedBox(width: 8),
+							Flexible(
+								child: Text(
+									outcome.isCorrect ? l10n.battleCorrect : l10n.battleWrong,
+									key: const Key('battle.feedback'),
+									textAlign: TextAlign.center,
+									style: theme.textTheme.titleSmall?.copyWith(
+										color: outcome.isCorrect ? colors.onSuccessContainer : colors.onDangerContainer,
+										fontWeight: FontWeight.w700,
+									),
+								),
 							),
 						],
 					),
 				),
-				const SizedBox(height: 14),
-
-				// Prompt card
-				Card(
-					child: Padding(
-						padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-						child: Column(
-							children: [
-								Container(
-									padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-									decoration: BoxDecoration(
-										color: scheme.surfaceContainerHighest.withValues(alpha: 0.7),
-										borderRadius: BorderRadius.circular(999),
-									),
-									child: Text(
-										question.direction == QuestionDirection.enToZh ? l10n.battlePromptEnToZh : l10n.battlePromptZhToEn,
-										style: theme.textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant),
-										textAlign: TextAlign.center,
-									),
-								),
-								const SizedBox(height: 10),
-								Text(
-									question.prompt,
-									key: const Key('battle.prompt'),
-									style: theme.textTheme.headlineMedium,
-									textAlign: TextAlign.center,
-								),
-							],
-						),
+				const SizedBox(height: 12),
+				SizedBox(
+					height: 52,
+					child: FilledButton.icon(
+						key: const Key('battle.next'),
+						autofocus: wide,
+						onPressed: cubit.next,
+						icon: Icon(outcome.status == BattleStatus.inProgress ? Icons.arrow_forward_rounded : Icons.flag_rounded, size: 20),
+						label: Text(outcome.status == BattleStatus.inProgress ? l10n.battleNext : l10n.battleSeeResult),
 					),
 				),
-				const SizedBox(height: 12),
+			],
+		];
 
-				// Answer options
-				for (var i = 0; i < question.options.length; i++)
-					Padding(
-						padding: const EdgeInsets.symmetric(vertical: 4),
-						child: _OptionButton(
-							key: Key('battle.option.$i'),
-							index: i,
-							text: question.options[i],
-							mark: outcome == null
-								? null
-								: i == outcome.correctIndex
-									? true
-									: i == state.selectedIndex
-										? false
-										: null,
-							onPressed: outcome == null ? () => cubit.answer(i) : null,
-						),
-					),
+		final shortcuts = <ShortcutActivator, VoidCallback>{
+			if (outcome == null) ...{
+				for (var i = 0; i < question.options.length && i < 4; i++)
+					SingleActivator(_digitKeys[i]): () => cubit.answer(i),
+			} else ...{
+				const SingleActivator(LogicalKeyboardKey.enter): cubit.next,
+				const SingleActivator(LogicalKeyboardKey.space): cubit.next,
+				const SingleActivator(LogicalKeyboardKey.select): cubit.next,
+			},
+		};
 
-				// Answer feedback & next button
-				if (outcome != null) ...[
-					const SizedBox(height: 12),
-					Container(
-						padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-						decoration: BoxDecoration(
-							color: outcome.isCorrect ? colors.successContainer : colors.dangerContainer,
-							borderRadius: BorderRadius.circular(14),
-							border: Border.all(
-								color: (outcome.isCorrect ? colors.success : colors.danger).withValues(alpha: 0.35),
-							),
-						),
-						child: Row(
-							mainAxisAlignment: MainAxisAlignment.center,
-							children: [
-								Icon(
-									outcome.isCorrect ? Icons.bolt_rounded : Icons.heart_broken_rounded,
-									size: 20,
-									color: outcome.isCorrect ? colors.onSuccessContainer : colors.onDangerContainer,
-								),
-								const SizedBox(width: 8),
-								Flexible(
-									child: Text(
-										outcome.isCorrect ? l10n.battleCorrect : l10n.battleWrong,
-										key: const Key('battle.feedback'),
-										textAlign: TextAlign.center,
-										style: theme.textTheme.titleSmall?.copyWith(
-											color: outcome.isCorrect ? colors.onSuccessContainer : colors.onDangerContainer,
-											fontWeight: FontWeight.w700,
+		return CallbackShortcuts(
+			bindings: shortcuts,
+			child: Focus(
+				autofocus: true,
+				child: wide
+					? AdaptiveContent(
+						maxWidth: 1120,
+						child: SingleChildScrollView(
+							padding: const EdgeInsets.fromLTRB(28, 12, 28, 24),
+							child: Row(
+								crossAxisAlignment: CrossAxisAlignment.start,
+								children: [
+									Expanded(
+										flex: 5,
+										child: Column(
+											crossAxisAlignment: CrossAxisAlignment.stretch,
+											children: [
+												hudRow,
+												const SizedBox(height: 14),
+												arenaStage,
+											],
 										),
 									),
-								),
-							],
+									const SizedBox(width: 24),
+									Expanded(
+										flex: 7,
+										child: Column(
+											crossAxisAlignment: CrossAxisAlignment.stretch,
+											children: [
+												promptCard,
+												const SizedBox(height: 12),
+												...optionsList,
+												...feedbackWidgets,
+											],
+										),
+									),
+								],
+							),
 						),
+					)
+					: ListView(
+						padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+						children: [
+							hudRow,
+							const SizedBox(height: 12),
+							arenaStage,
+							const SizedBox(height: 14),
+							promptCard,
+							const SizedBox(height: 12),
+							...optionsList,
+							...feedbackWidgets,
+						],
 					),
-					const SizedBox(height: 12),
-					SizedBox(
-						height: 52,
-						child: FilledButton.icon(
-							key: const Key('battle.next'),
-							onPressed: cubit.next,
-							icon: Icon(outcome.status == BattleStatus.inProgress ? Icons.arrow_forward_rounded : Icons.flag_rounded, size: 20),
-							label: Text(outcome.status == BattleStatus.inProgress ? l10n.battleNext : l10n.battleSeeResult),
-						),
-					),
-				],
-			],
+			),
 		);
 	}
+
+	static const _digitKeys = [
+		LogicalKeyboardKey.digit1,
+		LogicalKeyboardKey.digit2,
+		LogicalKeyboardKey.digit3,
+		LogicalKeyboardKey.digit4,
+	];
 }
 
 /// Answer option. After answering, the correct option shows a check and the
 /// wrong pick a cross, so feedback never relies on color alone.
 class _OptionButton extends StatelessWidget {
-	const _OptionButton({super.key, required this.index, required this.text, required this.mark, required this.onPressed});
+	const _OptionButton({
+		super.key,
+		required this.index,
+		required this.text,
+		required this.mark,
+		required this.onPressed,
+		this.autofocus = false,
+	});
 
 	final int index;
 	final String text;
@@ -229,6 +307,7 @@ class _OptionButton extends StatelessWidget {
 	/// true = correct answer, false = the learner's wrong pick, null = neutral.
 	final bool? mark;
 	final VoidCallback? onPressed;
+	final bool autofocus;
 
 	static const _letters = ['A', 'B', 'C', 'D'];
 
@@ -244,16 +323,23 @@ class _OptionButton extends StatelessWidget {
 		};
 
 		return OutlinedButton(
+			autofocus: autofocus,
 			onPressed: onPressed,
 			style: OutlinedButton.styleFrom(
 				backgroundColor: background,
 				foregroundColor: foreground,
 				disabledBackgroundColor: mark == null ? scheme.surfaceContainerLowest : background,
 				disabledForegroundColor: mark == null ? scheme.onSurfaceVariant : foreground,
-				side: BorderSide(color: borderColor, width: mark == null ? 1.1 : 1.6),
 				padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 14),
 				shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
 				alignment: Alignment.centerLeft,
+			).copyWith(
+				side: WidgetStateProperty.resolveWith((states) {
+					if (states.contains(WidgetState.focused)) {
+						return BorderSide(color: scheme.primary, width: 2.5);
+					}
+					return BorderSide(color: borderColor, width: mark == null ? 1.1 : 1.6);
+				}),
 			),
 			child: Row(
 				children: [
@@ -423,94 +509,98 @@ class _ResultView extends StatelessWidget {
 		final accent = won ? colors.success : state.result == BattleStatus.lost ? colors.danger : colors.warning;
 		final container = won ? colors.successContainer : state.result == BattleStatus.lost ? colors.dangerContainer : colors.warningContainer;
 
-		return ListView(
-			padding: const EdgeInsets.all(24),
-			children: [
-				Container(
-					padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
-					decoration: BoxDecoration(
-						gradient: RadialGradient(
-							center: const Alignment(0, -0.35),
-							radius: 1.1,
-							colors: [
-								accent.withValues(alpha: 0.16),
-								theme.colorScheme.surfaceContainerLow,
+		return AdaptiveContent(
+			maxWidth: 540,
+			child: ListView(
+				padding: const EdgeInsets.all(24),
+				children: [
+					Container(
+						padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
+						decoration: BoxDecoration(
+							gradient: RadialGradient(
+								center: const Alignment(0, -0.35),
+								radius: 1.1,
+								colors: [
+									accent.withValues(alpha: 0.16),
+									theme.colorScheme.surfaceContainerLow,
+								],
+							),
+							borderRadius: BorderRadius.circular(24),
+							border: Border.all(color: accent.withValues(alpha: 0.3)),
+						),
+						child: Column(
+							children: [
+								MonsterAvatar(species: state.enemy, size: 156),
+								const SizedBox(height: 16),
+								Container(
+									padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+									decoration: BoxDecoration(
+										color: container,
+										borderRadius: BorderRadius.circular(999),
+									),
+									child: Text(
+										title,
+										key: const Key('battle.result'),
+										style: theme.textTheme.headlineSmall?.copyWith(color: accent),
+										textAlign: TextAlign.center,
+									),
+								),
+								const SizedBox(height: 12),
+								Text(
+									l10n.battleScore(state.correctCount, state.answeredCount),
+									textAlign: TextAlign.center,
+									style: theme.textTheme.titleMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+								),
+								if (won) ...[
+									const SizedBox(height: 14),
+									Container(
+										padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+										decoration: BoxDecoration(
+											color: colors.streakContainer,
+											borderRadius: BorderRadius.circular(14),
+											border: Border.all(color: colors.streak.withValues(alpha: 0.3)),
+										),
+										child: Row(
+											mainAxisSize: MainAxisSize.min,
+											children: [
+												Icon(Icons.auto_awesome_rounded, size: 18, color: colors.streak),
+												const SizedBox(width: 6),
+												Flexible(
+													child: Text(
+														state.newlyCaptured ? l10n.battleCaptured(state.enemy.name) : l10n.battleMonsterGrew(state.enemy.name),
+														key: const Key('battle.capture'),
+														textAlign: TextAlign.center,
+														style: theme.textTheme.titleSmall?.copyWith(color: colors.streak, fontWeight: FontWeight.w700),
+													),
+												),
+											],
+										),
+									),
+								],
 							],
 						),
-						borderRadius: BorderRadius.circular(24),
-						border: Border.all(color: accent.withValues(alpha: 0.3)),
 					),
-					child: Column(
-						children: [
-							MonsterAvatar(species: state.enemy, size: 156),
-							const SizedBox(height: 16),
-							Container(
-								padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-								decoration: BoxDecoration(
-									color: container,
-									borderRadius: BorderRadius.circular(999),
-								),
-								child: Text(
-									title,
-									key: const Key('battle.result'),
-									style: theme.textTheme.headlineSmall?.copyWith(color: accent),
-									textAlign: TextAlign.center,
-								),
-							),
-							const SizedBox(height: 12),
-							Text(
-								l10n.battleScore(state.correctCount, state.answeredCount),
-								textAlign: TextAlign.center,
-								style: theme.textTheme.titleMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-							),
-							if (won) ...[
-								const SizedBox(height: 14),
-								Container(
-									padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-									decoration: BoxDecoration(
-										color: colors.streakContainer,
-										borderRadius: BorderRadius.circular(14),
-										border: Border.all(color: colors.streak.withValues(alpha: 0.3)),
-									),
-									child: Row(
-										mainAxisSize: MainAxisSize.min,
-										children: [
-											Icon(Icons.auto_awesome_rounded, size: 18, color: colors.streak),
-											const SizedBox(width: 6),
-											Flexible(
-												child: Text(
-													state.newlyCaptured ? l10n.battleCaptured(state.enemy.name) : l10n.battleMonsterGrew(state.enemy.name),
-													key: const Key('battle.capture'),
-													textAlign: TextAlign.center,
-													style: theme.textTheme.titleSmall?.copyWith(color: colors.streak, fontWeight: FontWeight.w700),
-												),
-											),
-										],
-									),
-								),
-							],
-						],
+					const SizedBox(height: 24),
+					SizedBox(
+						height: 54,
+						child: FilledButton.icon(
+							key: const Key('battle.again'),
+							autofocus: true,
+							onPressed: context.read<BattleCubit>().start,
+							icon: const Icon(Icons.replay_rounded, size: 20),
+							label: Text(l10n.battleAgain),
+						),
 					),
-				),
-				const SizedBox(height: 24),
-				SizedBox(
-					height: 54,
-					child: FilledButton.icon(
-						key: const Key('battle.again'),
-						onPressed: context.read<BattleCubit>().start,
-						icon: const Icon(Icons.replay_rounded, size: 20),
-						label: Text(l10n.battleAgain),
+					const SizedBox(height: 10),
+					SizedBox(
+						height: 50,
+						child: OutlinedButton(
+							onPressed: () => Navigator.of(context).pop(),
+							child: Text(l10n.battleLeave),
+						),
 					),
-				),
-				const SizedBox(height: 10),
-				SizedBox(
-					height: 50,
-					child: OutlinedButton(
-						onPressed: () => Navigator.of(context).pop(),
-						child: Text(l10n.battleLeave),
-					),
-				),
-			],
+				],
+			),
 		);
 	}
 }

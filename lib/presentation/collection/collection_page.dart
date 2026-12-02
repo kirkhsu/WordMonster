@@ -5,6 +5,7 @@ import '../../app/di/service_locator.dart';
 import '../../application/collection/collection_service.dart';
 import '../../domain/domain.dart' show Rarity;
 import '../../l10n/generated/app_localizations.dart';
+import '../common/adaptive_layout.dart';
 import '../common/error_messages.dart';
 import '../common/error_reporter.dart';
 import '../common/failure_view.dart';
@@ -85,71 +86,76 @@ class _BestiaryGrid extends StatelessWidget {
 		final ratio = entries.isEmpty ? 0.0 : ownedCount / entries.length;
 		final percent = (ratio * 100).round();
 
-		return CustomScrollView(
-			slivers: [
-				SliverPadding(
-					padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-					sliver: SliverToBoxAdapter(
-						child: Card(
-							child: Padding(
-								padding: const EdgeInsets.all(16),
-								child: Column(
-									crossAxisAlignment: CrossAxisAlignment.start,
-									children: [
-										Row(
-											children: [
-												Container(
-													width: 36,
-													height: 36,
-													decoration: BoxDecoration(
-														color: theme.colorScheme.primaryContainer,
-														borderRadius: BorderRadius.circular(11),
+		final pad = AdaptiveLayout.horizontalPadding(context);
+
+		return AdaptiveContent(
+			maxWidth: 1120,
+			child: CustomScrollView(
+				slivers: [
+					SliverPadding(
+						padding: EdgeInsets.fromLTRB(pad, 8, pad, 4),
+						sliver: SliverToBoxAdapter(
+							child: Card(
+								child: Padding(
+									padding: const EdgeInsets.all(16),
+									child: Column(
+										crossAxisAlignment: CrossAxisAlignment.start,
+										children: [
+											Row(
+												children: [
+													Container(
+														width: 36,
+														height: 36,
+														decoration: BoxDecoration(
+															color: theme.colorScheme.primaryContainer,
+															borderRadius: BorderRadius.circular(11),
+														),
+														child: Icon(Icons.auto_awesome_rounded, size: 20, color: theme.colorScheme.onPrimaryContainer),
 													),
-													child: Icon(Icons.auto_awesome_rounded, size: 20, color: theme.colorScheme.onPrimaryContainer),
-												),
-												const SizedBox(width: 12),
-												Expanded(
-													child: Text(
-														l10n.collectionProgress(ownedCount, entries.length),
-														key: const Key('collection.progress'),
-														style: theme.textTheme.titleMedium,
+													const SizedBox(width: 12),
+													Expanded(
+														child: Text(
+															l10n.collectionProgress(ownedCount, entries.length),
+															key: const Key('collection.progress'),
+															style: theme.textTheme.titleMedium,
+														),
 													),
-												),
-												Text(
-													'$percent%',
-													style: theme.textTheme.titleSmall?.copyWith(
-														color: theme.colorScheme.primary,
-														fontFeatures: const [FontFeature.tabularFigures()],
+													Text(
+														'$percent%',
+														style: theme.textTheme.titleSmall?.copyWith(
+															color: theme.colorScheme.primary,
+															fontFeatures: const [FontFeature.tabularFigures()],
+														),
 													),
-												),
-											],
-										),
-										const SizedBox(height: 12),
-										ClipRRect(
-											borderRadius: BorderRadius.circular(999),
-											child: LinearProgressIndicator(
-												value: ratio,
-												minHeight: 8,
-												backgroundColor: theme.colorScheme.surfaceContainerHighest,
+												],
 											),
-										),
-									],
+											const SizedBox(height: 12),
+											ClipRRect(
+												borderRadius: BorderRadius.circular(999),
+												child: LinearProgressIndicator(
+													value: ratio,
+													minHeight: 8,
+													backgroundColor: theme.colorScheme.surfaceContainerHighest,
+												),
+											),
+										],
+									),
 								),
 							),
 						),
 					),
-				),
-				SliverPadding(
-					padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-					sliver: SliverGrid.extent(
-						maxCrossAxisExtent: 184,
-						mainAxisSpacing: 12,
-						crossAxisSpacing: 12,
-						childAspectRatio: 0.78,
-						children: [for (final entry in entries) _MonsterCard(entry: entry)],
+					SliverPadding(
+						padding: EdgeInsets.fromLTRB(pad, 12, pad, 24),
+						sliver: SliverGrid.extent(
+							maxCrossAxisExtent: 196,
+							mainAxisSpacing: 12,
+							crossAxisSpacing: 12,
+							childAspectRatio: 0.78,
+							children: [for (final entry in entries) _MonsterCard(entry: entry)],
+						),
 					),
-				),
-			],
+				],
+			),
 		);
 	}
 }
@@ -257,67 +263,59 @@ class _MonsterCard extends StatelessWidget {
 		final rarityColor = colors.rarityColor(entry.species.rarity);
 		final rarityBg = colors.rarityContainer(entry.species.rarity);
 
-		return Card(
+		return FocusableCard(
 			key: Key('collection.${entry.species.id.value}'),
-			clipBehavior: Clip.antiAlias,
-			shape: RoundedRectangleBorder(
-				borderRadius: BorderRadius.circular(18),
-				side: BorderSide(
-					color: owned != null ? rarityColor.withValues(alpha: 0.45) : colors.cardBorder,
-					width: owned != null ? 1.4 : 1,
-				),
-			),
-			child: InkWell(
-				onTap: owned != null ? () => _showDetail(context) : null,
-				child: Container(
-					decoration: owned != null
-						? BoxDecoration(
-							gradient: LinearGradient(
-								begin: Alignment.topCenter,
-								end: Alignment.bottomCenter,
-								colors: [
-									rarityBg.withValues(alpha: 0.55),
-									scheme.surface,
-								],
+			borderColor: owned != null ? rarityColor.withValues(alpha: 0.45) : colors.cardBorder,
+			borderWidth: owned != null ? 1.4 : 1,
+			onTap: owned != null ? () => _showDetail(context) : null,
+			child: Container(
+				decoration: owned != null
+					? BoxDecoration(
+						gradient: LinearGradient(
+							begin: Alignment.topCenter,
+							end: Alignment.bottomCenter,
+							colors: [
+								rarityBg.withValues(alpha: 0.55),
+								scheme.surface,
+							],
+						),
+					)
+					: null,
+				padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
+				child: Column(
+					children: [
+						Expanded(
+							child: Center(
+								child: MonsterAvatar(species: entry.species, size: 100, silhouette: owned == null),
 							),
-						)
-						: null,
-					padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
-					child: Column(
-						children: [
-							Expanded(
-								child: Center(
-									child: MonsterAvatar(species: entry.species, size: 100, silhouette: owned == null),
-								),
+						),
+						const SizedBox(height: 6),
+						Text(
+							owned == null ? l10n.collectionUnknown : entry.species.name,
+							maxLines: 1,
+							overflow: TextOverflow.ellipsis,
+							style: theme.textTheme.titleSmall?.copyWith(
+								color: owned == null ? scheme.onSurfaceVariant : scheme.onSurface,
 							),
-							const SizedBox(height: 6),
-							Text(
-								owned == null ? l10n.collectionUnknown : entry.species.name,
+						),
+						const SizedBox(height: 4),
+						Container(
+							padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+							decoration: BoxDecoration(
+								color: owned != null ? rarityBg : scheme.surfaceContainerHighest.withValues(alpha: 0.7),
+								borderRadius: BorderRadius.circular(999),
+							),
+							child: Text(
+								owned == null ? rarity : '$rarity・${l10n.collectionLevel(owned.level.value)}',
 								maxLines: 1,
 								overflow: TextOverflow.ellipsis,
-								style: theme.textTheme.titleSmall?.copyWith(
-									color: owned == null ? scheme.onSurfaceVariant : scheme.onSurface,
+								style: theme.textTheme.labelSmall?.copyWith(
+									color: owned != null ? rarityColor : scheme.onSurfaceVariant,
+									fontWeight: FontWeight.w600,
 								),
 							),
-							const SizedBox(height: 4),
-							Container(
-								padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-								decoration: BoxDecoration(
-									color: owned != null ? rarityBg : scheme.surfaceContainerHighest.withValues(alpha: 0.7),
-									borderRadius: BorderRadius.circular(999),
-								),
-								child: Text(
-									owned == null ? rarity : '$rarity・${l10n.collectionLevel(owned.level.value)}',
-									maxLines: 1,
-									overflow: TextOverflow.ellipsis,
-									style: theme.textTheme.labelSmall?.copyWith(
-										color: owned != null ? rarityColor : scheme.onSurfaceVariant,
-										fontWeight: FontWeight.w600,
-									),
-								),
-							),
-						],
-					),
+						),
+					],
 				),
 			),
 		);

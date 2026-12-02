@@ -2,7 +2,7 @@
 
 WordMonster 是一款英文單字學習 App，用 **FSRS 間隔重複**排程複習，再加上**怪獸戰鬥**小遊戲提高學習動機。目標使用者是母語為中文、想背英文單字的學生與上班族。
 
-- 平台：Flutter（iOS / Android / Linux 桌面，支援淺色與深色主題）
+- 平台：Flutter（iOS / Android / Android TV / Linux 桌面，支援淺色與深色主題）
 - 資料：離線優先，存在本機 SQLite，並用 SQLite3MultipleCiphers 加密；沒有帳號，也沒有雲端同步
 
 ## 功能
@@ -17,6 +17,7 @@ WordMonster 是一款英文單字學習 App，用 **FSRS 間隔重複**排程複
 | 遊戲化 | 經驗值、等級、怪獸圖鑑收集與怪獸屬性檢視 |
 | 進度統計 | 每日學習數、連續天數（Streak）、熟練度分佈、週／月到期預測與歷史紀錄 |
 | 語音與其他 | 單字與例句離線發音（匯入音檔優先，無音檔時退回平台 TTS）、每日複習提醒、學習資料備份匯出與還原 |
+| 大螢幕 / Android TV | 支援 Leanback 啟動器與 16:9 TV Banner；寬螢幕自動切換左側 `NavigationRail`、雙欄儀表板與雙欄對戰舞台，並支援遙控器 D-Pad 焦點外框與快捷鍵（確定鍵翻卡／繼續、數字鍵 `1–4` 評分與作答） |
 
 完整需求請見 [`docs/01-srs.md`](docs/01-srs.md)。
 

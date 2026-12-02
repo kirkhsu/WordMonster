@@ -6,6 +6,7 @@ import '../../application/deck/deck_service.dart';
 import '../../application/progress/progress_query_service.dart';
 import '../../domain/domain.dart' show BattleRules, Deck;
 import '../../l10n/generated/app_localizations.dart';
+import '../common/adaptive_layout.dart';
 import '../common/error_messages.dart';
 import '../common/error_reporter.dart';
 import '../common/failure_view.dart';
@@ -111,63 +112,66 @@ class BattleLobbyPage extends StatelessWidget {
 								),
 							),
 						),
-						LobbyLoaded(:final options) => ListView(
-							padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-							children: [
-								Container(
-									padding: const EdgeInsets.all(16),
-									decoration: BoxDecoration(
-										gradient: LinearGradient(
-											colors: [
-												colors.heroStart.withValues(alpha: 0.12),
-												colors.heroEnd.withValues(alpha: 0.06),
-											],
-											begin: Alignment.topLeft,
-											end: Alignment.bottomRight,
-										),
-										borderRadius: BorderRadius.circular(18),
-										border: Border.all(color: theme.colorScheme.primary.withValues(alpha: 0.2)),
-									),
-									child: Row(
-										children: [
-											Container(
-												width: 44,
-												height: 44,
-												decoration: BoxDecoration(
-													color: theme.colorScheme.primary.withValues(alpha: 0.14),
-													borderRadius: BorderRadius.circular(13),
-												),
-												child: Icon(Icons.bolt_rounded, color: theme.colorScheme.primary, size: 24),
+						LobbyLoaded(:final options) => AdaptiveContent(
+							maxWidth: 1040,
+							child: ListView(
+								padding: EdgeInsets.fromLTRB(AdaptiveLayout.horizontalPadding(context), 8, AdaptiveLayout.horizontalPadding(context), 24),
+								children: [
+									Container(
+										padding: const EdgeInsets.all(16),
+										decoration: BoxDecoration(
+											gradient: LinearGradient(
+												colors: [
+													colors.heroStart.withValues(alpha: 0.12),
+													colors.heroEnd.withValues(alpha: 0.06),
+												],
+												begin: Alignment.topLeft,
+												end: Alignment.bottomRight,
 											),
-											const SizedBox(width: 12),
-											Expanded(
-												child: Text(
-													l10n.battleLobbyHint,
-													style: theme.textTheme.bodyMedium?.copyWith(
-														color: theme.colorScheme.onSurface,
-														height: 1.4,
+											borderRadius: BorderRadius.circular(18),
+											border: Border.all(color: theme.colorScheme.primary.withValues(alpha: 0.2)),
+										),
+										child: Row(
+											children: [
+												Container(
+													width: 44,
+													height: 44,
+													decoration: BoxDecoration(
+														color: theme.colorScheme.primary.withValues(alpha: 0.14),
+														borderRadius: BorderRadius.circular(13),
+													),
+													child: Icon(Icons.bolt_rounded, color: theme.colorScheme.primary, size: 24),
+												),
+												const SizedBox(width: 12),
+												Expanded(
+													child: Text(
+														l10n.battleLobbyHint,
+														style: theme.textTheme.bodyMedium?.copyWith(
+															color: theme.colorScheme.onSurface,
+															height: 1.4,
+														),
 													),
 												),
-											),
-										],
-									),
-								),
-								const SizedBox(height: 16),
-								for (final option in options)
-									Padding(
-										padding: const EdgeInsets.only(bottom: 12),
-										child: _ArenaDeckCard(
-											option: option,
-											onTap: option.isReady
-												? () async {
-													final cubit = context.read<BattleLobbyCubit>();
-													await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => BattlePage(deckId: option.deck.id)));
-													await cubit.load();
-												}
-												: null,
+											],
 										),
 									),
-							],
+									const SizedBox(height: 16),
+									for (final option in options)
+										Padding(
+											padding: const EdgeInsets.only(bottom: 12),
+											child: _ArenaDeckCard(
+												option: option,
+												onTap: option.isReady
+													? () async {
+														final cubit = context.read<BattleLobbyCubit>();
+														await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => BattlePage(deckId: option.deck.id)));
+														await cubit.load();
+													}
+													: null,
+											),
+										),
+								],
+							),
 						),
 					},
 				),
@@ -191,70 +195,67 @@ class _ArenaDeckCard extends StatelessWidget {
 		final ready = option.isReady;
 		final unlockProgress = (option.learnedCount / BattleRules.minLearnedCards).clamp(0.0, 1.0);
 
-		return Card(
+		return FocusableCard(
 			key: Key('lobby.${option.deck.id.value}'),
-			clipBehavior: Clip.antiAlias,
 			color: ready ? null : scheme.surfaceContainerLowest,
-			child: InkWell(
-				onTap: onTap,
-				child: Padding(
-					padding: const EdgeInsets.all(16),
-					child: Row(
-						children: [
-							Container(
-								width: 48,
-								height: 48,
-								decoration: BoxDecoration(
-									color: ready ? scheme.primaryContainer : scheme.surfaceContainerHighest,
-									borderRadius: BorderRadius.circular(14),
-								),
-								child: Icon(
-									ready ? Icons.sports_martial_arts_rounded : Icons.lock_outline_rounded,
-									color: ready ? scheme.onPrimaryContainer : scheme.onSurfaceVariant,
-									size: 24,
-								),
+			onTap: onTap,
+			child: Padding(
+				padding: const EdgeInsets.all(16),
+				child: Row(
+					children: [
+						Container(
+							width: 48,
+							height: 48,
+							decoration: BoxDecoration(
+								color: ready ? scheme.primaryContainer : scheme.surfaceContainerHighest,
+								borderRadius: BorderRadius.circular(14),
 							),
-							const SizedBox(width: 14),
-							Expanded(
-								child: Column(
-									crossAxisAlignment: CrossAxisAlignment.start,
-									children: [
-										Text(
-											option.deck.name,
-											style: theme.textTheme.titleMedium?.copyWith(
-												color: ready ? scheme.onSurface : scheme.onSurfaceVariant,
+							child: Icon(
+								ready ? Icons.sports_martial_arts_rounded : Icons.lock_outline_rounded,
+								color: ready ? scheme.onPrimaryContainer : scheme.onSurfaceVariant,
+								size: 24,
+							),
+						),
+						const SizedBox(width: 14),
+						Expanded(
+							child: Column(
+								crossAxisAlignment: CrossAxisAlignment.start,
+								children: [
+									Text(
+										option.deck.name,
+										style: theme.textTheme.titleMedium?.copyWith(
+											color: ready ? scheme.onSurface : scheme.onSurfaceVariant,
+										),
+									),
+									const SizedBox(height: 4),
+									Text(
+										ready
+											? l10n.battleDeckReady(option.learnedCount)
+											: l10n.battleDeckNotReady(BattleRules.minLearnedCards, option.learnedCount),
+										style: theme.textTheme.bodySmall?.copyWith(
+											color: ready ? colors.success : scheme.onSurfaceVariant,
+											fontWeight: ready ? FontWeight.w600 : FontWeight.w400,
+										),
+									),
+									if (!ready) ...[
+										const SizedBox(height: 8),
+										ClipRRect(
+											borderRadius: BorderRadius.circular(999),
+											child: LinearProgressIndicator(
+												value: unlockProgress,
+												minHeight: 5,
+												backgroundColor: scheme.surfaceContainerHighest,
 											),
 										),
-										const SizedBox(height: 4),
-										Text(
-											ready
-												? l10n.battleDeckReady(option.learnedCount)
-												: l10n.battleDeckNotReady(BattleRules.minLearnedCards, option.learnedCount),
-											style: theme.textTheme.bodySmall?.copyWith(
-												color: ready ? colors.success : scheme.onSurfaceVariant,
-												fontWeight: ready ? FontWeight.w600 : FontWeight.w400,
-											),
-										),
-										if (!ready) ...[
-											const SizedBox(height: 8),
-											ClipRRect(
-												borderRadius: BorderRadius.circular(999),
-												child: LinearProgressIndicator(
-													value: unlockProgress,
-													minHeight: 5,
-													backgroundColor: scheme.surfaceContainerHighest,
-												),
-											),
-										],
 									],
-								),
+								],
 							),
-							if (ready) ...[
-								const SizedBox(width: 8),
-								Icon(Icons.chevron_right_rounded, color: scheme.primary),
-							],
+						),
+						if (ready) ...[
+							const SizedBox(width: 8),
+							Icon(Icons.chevron_right_rounded, color: scheme.primary),
 						],
-					),
+					],
 				),
 			),
 		);

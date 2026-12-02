@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/di/service_locator.dart';
 import '../../domain/domain.dart' show DeckSource, QueueType;
 import '../../l10n/generated/app_localizations.dart';
+import '../common/adaptive_layout.dart';
 import '../common/error_messages.dart';
 import '../common/error_reporter.dart';
 import '../common/failure_view.dart';
@@ -141,13 +142,16 @@ class _DecksView extends StatelessWidget {
 							),
 						),
 					),
-					DeckListLoaded(:final decks) => ListView.separated(
-						padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-						itemCount: decks.length,
-						separatorBuilder: (_, __) => const SizedBox(height: 12),
-						itemBuilder: (context, index) => _DeckCard(
-							overview: decks[index],
-							onAction: (action) => _onAction(context, decks[index], action),
+					DeckListLoaded(:final decks) => AdaptiveContent(
+						maxWidth: 1040,
+						child: ListView.separated(
+							padding: EdgeInsets.fromLTRB(AdaptiveLayout.horizontalPadding(context), 8, AdaptiveLayout.horizontalPadding(context), 96),
+							itemCount: decks.length,
+							separatorBuilder: (_, __) => const SizedBox(height: 12),
+							itemBuilder: (context, index) => _DeckCard(
+								overview: decks[index],
+								onAction: (action) => _onAction(context, decks[index], action),
+							),
 						),
 					),
 				},
@@ -178,115 +182,112 @@ class _DeckCard extends StatelessWidget {
 			DeckSource.userCreated => (l10n.deckSourceUser, Icons.edit_note_rounded, colors.successContainer, colors.onSuccessContainer),
 		};
 
-		return Card(
+		return FocusableCard(
 			key: Key('deck.${deck.id.value}'),
-			clipBehavior: Clip.antiAlias,
-			child: InkWell(
-				onTap: () => onAction(_DeckAction.study),
-				child: Padding(
-					padding: const EdgeInsets.fromLTRB(16, 14, 8, 16),
-					child: Column(
-						crossAxisAlignment: CrossAxisAlignment.start,
-						children: [
-							Row(
-								crossAxisAlignment: CrossAxisAlignment.start,
-								children: [
-									Expanded(
-										child: Column(
-											crossAxisAlignment: CrossAxisAlignment.start,
-											children: [
-												Container(
-													padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-													decoration: BoxDecoration(
-														color: badgeBg,
-														borderRadius: BorderRadius.circular(8),
-													),
-													child: Row(
-														mainAxisSize: MainAxisSize.min,
-														children: [
-															Icon(sourceIcon, size: 13, color: badgeFg),
-															const SizedBox(width: 4),
-															Text(
-																source,
-																style: theme.textTheme.labelSmall?.copyWith(color: badgeFg, fontWeight: FontWeight.w600),
-															),
-														],
-													),
+			onTap: () => onAction(_DeckAction.study),
+			child: Padding(
+				padding: const EdgeInsets.fromLTRB(16, 14, 8, 16),
+				child: Column(
+					crossAxisAlignment: CrossAxisAlignment.start,
+					children: [
+						Row(
+							crossAxisAlignment: CrossAxisAlignment.start,
+							children: [
+								Expanded(
+									child: Column(
+										crossAxisAlignment: CrossAxisAlignment.start,
+										children: [
+											Container(
+												padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+												decoration: BoxDecoration(
+													color: badgeBg,
+													borderRadius: BorderRadius.circular(8),
 												),
-												const SizedBox(height: 8),
-												Text(deck.name, style: theme.textTheme.titleMedium),
-											],
-										),
-									),
-									PopupMenuButton<_DeckAction>(
-										key: Key('deck.menu.${deck.id.value}'),
-										onSelected: onAction,
-										icon: Icon(Icons.more_vert_rounded, color: scheme.onSurfaceVariant),
-										itemBuilder: (_) => [
-											PopupMenuItem(
-												value: _DeckAction.study,
-												child: Row(children: [const Icon(Icons.play_arrow_rounded, size: 20), const SizedBox(width: 10), Text(l10n.deckStudy)]),
-											),
-											PopupMenuItem(
-												value: _DeckAction.browse,
-												child: Row(children: [const Icon(Icons.menu_book_outlined, size: 20), const SizedBox(width: 10), Text(l10n.deckBrowse)]),
-											),
-											if (deck.isContentEditable)
-												PopupMenuItem(
-													value: _DeckAction.addCard,
-													child: Row(children: [const Icon(Icons.add_circle_outline_rounded, size: 20), const SizedBox(width: 10), Text(l10n.deckAddCard)]),
-												),
-											PopupMenuItem(
-												value: _DeckAction.delete,
 												child: Row(
+													mainAxisSize: MainAxisSize.min,
 													children: [
-														Icon(Icons.delete_outline_rounded, size: 20, color: scheme.error),
-														const SizedBox(width: 10),
-														Text(l10n.deckDelete, style: TextStyle(color: scheme.error)),
+														Icon(sourceIcon, size: 13, color: badgeFg),
+														const SizedBox(width: 4),
+														Text(
+															source,
+															style: theme.textTheme.labelSmall?.copyWith(color: badgeFg, fontWeight: FontWeight.w600),
+														),
 													],
 												),
 											),
+											const SizedBox(height: 8),
+											Text(deck.name, style: theme.textTheme.titleMedium),
 										],
 									),
-								],
-							),
-							const SizedBox(height: 8),
-							Padding(
-								padding: const EdgeInsets.only(right: 8),
-								child: Column(
-									crossAxisAlignment: CrossAxisAlignment.start,
-									children: [
-										Row(
-											children: [
-												Expanded(
-													child: Text(
-														l10n.deckCardCounts(mastery.newCount, mastery.learningCount, mastery.youngCount + mastery.matureCount),
-														style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
-													),
-												),
-												Text(
-													'$percent%',
-													style: theme.textTheme.labelMedium?.copyWith(
-														color: scheme.primary,
-														fontFeatures: const [FontFeature.tabularFigures()],
-													),
-												),
-											],
+								),
+								PopupMenuButton<_DeckAction>(
+									key: Key('deck.menu.${deck.id.value}'),
+									onSelected: onAction,
+									icon: Icon(Icons.more_vert_rounded, color: scheme.onSurfaceVariant),
+									itemBuilder: (_) => [
+										PopupMenuItem(
+											value: _DeckAction.study,
+											child: Row(children: [const Icon(Icons.play_arrow_rounded, size: 20), const SizedBox(width: 10), Text(l10n.deckStudy)]),
 										),
-										const SizedBox(height: 8),
-										ClipRRect(
-											borderRadius: BorderRadius.circular(999),
-											child: LinearProgressIndicator(
-												value: mastery.completion,
-												minHeight: 7,
-												backgroundColor: scheme.surfaceContainerHighest,
+										PopupMenuItem(
+											value: _DeckAction.browse,
+											child: Row(children: [const Icon(Icons.menu_book_outlined, size: 20), const SizedBox(width: 10), Text(l10n.deckBrowse)]),
+										),
+										if (deck.isContentEditable)
+											PopupMenuItem(
+												value: _DeckAction.addCard,
+												child: Row(children: [const Icon(Icons.add_circle_outline_rounded, size: 20), const SizedBox(width: 10), Text(l10n.deckAddCard)]),
+											),
+										PopupMenuItem(
+											value: _DeckAction.delete,
+											child: Row(
+												children: [
+													Icon(Icons.delete_outline_rounded, size: 20, color: scheme.error),
+													const SizedBox(width: 10),
+													Text(l10n.deckDelete, style: TextStyle(color: scheme.error)),
+												],
 											),
 										),
 									],
 								),
+							],
+						),
+						const SizedBox(height: 8),
+						Padding(
+							padding: const EdgeInsets.only(right: 8),
+							child: Column(
+								crossAxisAlignment: CrossAxisAlignment.start,
+								children: [
+									Row(
+										children: [
+											Expanded(
+												child: Text(
+													l10n.deckCardCounts(mastery.newCount, mastery.learningCount, mastery.youngCount + mastery.matureCount),
+													style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+												),
+											),
+											Text(
+												'$percent%',
+												style: theme.textTheme.labelMedium?.copyWith(
+													color: scheme.primary,
+													fontFeatures: const [FontFeature.tabularFigures()],
+												),
+											),
+										],
+									),
+									const SizedBox(height: 8),
+									ClipRRect(
+										borderRadius: BorderRadius.circular(999),
+										child: LinearProgressIndicator(
+											value: mastery.completion,
+											minHeight: 7,
+											backgroundColor: scheme.surfaceContainerHighest,
+										),
+									),
+								],
 							),
-						],
-					),
+						),
+					],
 				),
 			),
 		);

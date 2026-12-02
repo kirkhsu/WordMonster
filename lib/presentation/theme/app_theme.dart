@@ -274,6 +274,13 @@ abstract final class AppTheme {
 					padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
 					shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
 					textStyle: textTheme.labelLarge?.copyWith(fontSize: 15),
+				).copyWith(
+					side: WidgetStateProperty.resolveWith((states) {
+						if (states.contains(WidgetState.focused)) {
+							return BorderSide(color: isDark ? Colors.white : scheme.onSurface, width: 2.5);
+						}
+						return BorderSide.none;
+					}),
 				),
 			),
 			outlinedButtonTheme: OutlinedButtonThemeData(
@@ -281,8 +288,14 @@ abstract final class AppTheme {
 					minimumSize: const Size(0, 48),
 					padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
 					shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-					side: BorderSide(color: scheme.outlineVariant),
 					textStyle: textTheme.labelLarge?.copyWith(fontSize: 15),
+				).copyWith(
+					side: WidgetStateProperty.resolveWith((states) {
+						if (states.contains(WidgetState.focused)) {
+							return BorderSide(color: scheme.primary, width: 2.5);
+						}
+						return BorderSide(color: scheme.outlineVariant);
+					}),
 				),
 			),
 			textButtonTheme: TextButtonThemeData(
@@ -341,6 +354,14 @@ abstract final class AppTheme {
 						size: 24,
 					);
 				}),
+			),
+			navigationRailTheme: NavigationRailThemeData(
+				backgroundColor: isDark ? scheme.surfaceContainerLow : scheme.surface,
+				indicatorColor: scheme.primaryContainer,
+				selectedIconTheme: IconThemeData(color: scheme.onPrimaryContainer, size: 24),
+				unselectedIconTheme: IconThemeData(color: scheme.onSurfaceVariant, size: 24),
+				selectedLabelTextStyle: textTheme.labelLarge?.copyWith(color: scheme.primary, fontWeight: FontWeight.w700),
+				unselectedLabelTextStyle: textTheme.labelMedium?.copyWith(color: scheme.onSurfaceVariant),
 			),
 			dialogTheme: DialogThemeData(
 				shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),

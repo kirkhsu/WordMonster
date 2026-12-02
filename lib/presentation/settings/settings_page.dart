@@ -6,6 +6,7 @@ import '../../application/learner/learner_service.dart';
 import '../../domain/domain.dart' hide Card;
 import '../../l10n/generated/app_localizations.dart';
 import '../backup/backup_section.dart';
+import '../common/adaptive_layout.dart';
 import '../common/error_messages.dart';
 import '../common/error_reporter.dart';
 import '../common/failure_view.dart';
@@ -185,9 +186,13 @@ class _SettingsForm extends StatelessWidget {
 				),
 			);
 
-		return ListView(
-			padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
-			children: [
+		final pad = AdaptiveLayout.horizontalPadding(context);
+
+		return AdaptiveContent(
+			maxWidth: 780,
+			child: ListView(
+				padding: EdgeInsets.fromLTRB(pad, 8, pad, 28),
+				children: [
 				// Study parameters section card
 				Card(
 					child: Padding(
@@ -310,7 +315,8 @@ class _SettingsForm extends StatelessWidget {
 
 				// A restore replaces the settings too, so reload the form afterwards.
 				BackupSection(onRestored: cubit.load),
-			],
+				],
+			),
 		);
 	}
 }
