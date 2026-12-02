@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/generated/app_localizations.dart';
+import '../presentation/theme/app_theme.dart';
 import 'home_shell.dart';
 
 /// Traditional Chinese (Taiwan), the app's only locale for now.
@@ -10,14 +11,15 @@ const Locale appLocale = Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Han
 class WordMonsterApp extends StatelessWidget {
 	const WordMonsterApp({super.key});
 
-	static const Color seedColor = Color(0xFF5B4BC4);
+	static const Color seedColor = AppTheme.seedColor;
 
 	@override
 	Widget build(BuildContext context) {
 		return MaterialApp(
+			debugShowCheckedModeBanner: false,
 			onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
-			theme: ThemeData(colorSchemeSeed: seedColor, brightness: Brightness.light),
-			darkTheme: ThemeData(colorSchemeSeed: seedColor, brightness: Brightness.dark),
+			theme: AppTheme.light(),
+			darkTheme: AppTheme.dark(),
 			locale: appLocale,
 			supportedLocales: const [appLocale],
 			localizationsDelegates: const [

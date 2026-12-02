@@ -6,6 +6,7 @@ import '../../domain/domain.dart' show StudyDay;
 import '../../l10n/generated/app_localizations.dart';
 import '../common/error_messages.dart';
 import '../common/failure_view.dart';
+import '../theme/app_theme.dart';
 import 'charts.dart';
 import 'progress_cubit.dart';
 
@@ -47,6 +48,7 @@ class _ProgressView extends StatelessWidget {
 	Widget _loaded(BuildContext context, ProgressLoaded state) {
 		final l10n = AppLocalizations.of(context);
 		final theme = Theme.of(context);
+		final colors = AppColors.of(context);
 		final summary = state.summary;
 		final mastery = state.mastery;
 		final ramp = ChartColors.masteryRamp(theme.brightness);
@@ -60,13 +62,23 @@ class _ProgressView extends StatelessWidget {
 				BarDatum(label: _shortDate(activity.day), value: activity.reviewCount, tooltip: l10n.progressBarTooltip(_shortDate(activity.day), activity.reviewCount)),
 		];
 
-		Widget section(String title, Widget child, {Key? key}) => Card(
+		Widget section(String title, IconData icon, Widget child, {Key? key}) => Card(
 			key: key,
 			child: Padding(
 				padding: const EdgeInsets.all(16),
 				child: Column(
 					crossAxisAlignment: CrossAxisAlignment.start,
-					children: [Text(title, style: theme.textTheme.titleMedium), const SizedBox(height: 12), child],
+					children: [
+						Row(
+							children: [
+								Icon(icon, size: 18, color: theme.colorScheme.primary),
+								const SizedBox(width: 8),
+								Expanded(child: Text(title, style: theme.textTheme.titleMedium)),
+							],
+						),
+						const SizedBox(height: 14),
+						child,
+					],
 				),
 			),
 		);
@@ -78,22 +90,63 @@ class _ProgressView extends StatelessWidget {
 		);
 
 		return ListView(
-			padding: const EdgeInsets.all(16),
+			padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
 			children: [
+				// 2x2 bento stat grid: crisp and uncrowded even at 360px phone width
 				Row(
 					children: [
-						_StatTile(label: l10n.progressLevel, value: '${summary.level.value}'),
-						_StatTile(label: l10n.progressTotalExp, value: '${summary.totalExp}'),
-						_StatTile(label: l10n.progressStreak, value: '${summary.currentStreak}'),
-						_StatTile(label: l10n.progressLongestStreak, value: '${summary.longestStreak}'),
+						Expanded(
+							child: _StatCard(
+								label: l10n.progressLevel,
+								value: '${summary.level.value}',
+								icon: Icons.shield_rounded,
+								tint: theme.colorScheme.primary,
+								container: theme.colorScheme.primaryContainer,
+							),
+						),
+						const SizedBox(width: 10),
+						Expanded(
+							child: _StatCard(
+								label: l10n.progressTotalExp,
+								value: '${summary.totalExp}',
+								icon: Icons.bolt_rounded,
+								tint: colors.info,
+								container: colors.infoContainer,
+							),
+						),
+					],
+				),
+				const SizedBox(height: 10),
+				Row(
+					children: [
+						Expanded(
+							child: _StatCard(
+								label: l10n.progressStreak,
+								value: '${summary.currentStreak}',
+								icon: Icons.local_fire_department_rounded,
+								tint: colors.streak,
+								container: colors.streakContainer,
+							),
+						),
+						const SizedBox(width: 10),
+						Expanded(
+							child: _StatCard(
+								label: l10n.progressLongestStreak,
+								value: '${summary.longestStreak}',
+								icon: Icons.emoji_events_rounded,
+								tint: colors.warning,
+								container: colors.warningContainer,
+							),
+						),
 					],
 				),
 				const SizedBox(height: 16),
 				section(
 					l10n.progressMastery,
+					Icons.donut_large_rounded,
 					key: const Key('progress.mastery'),
 					mastery.total == 0
-						? Text(l10n.progressMasteryEmpty)
+						? Text(l10n.progressMasteryEmpty, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant))
 						: SegmentedBar(
 							segments: [
 								Segment(label: l10n.masteryNew, value: mastery.newCount, color: ramp[0]),
@@ -105,31 +158,37 @@ class _ProgressView extends StatelessWidget {
 						),
 				),
 				Padding(
-					padding: const EdgeInsets.only(top: 8, bottom: 8),
-					child: Align(
-						alignment: Alignment.centerRight,
-						child: Semantics(
-							label: l10n.progressRange,
-							child: SegmentedButton<ChartRange>(
-								key: const Key('progress.range'),
-								showSelectedIcon: false,
-								segments: [
-									ButtonSegment(value: ChartRange.week, label: Text(l10n.progressRangeWeek, key: const Key('progress.range.week'))),
-									ButtonSegment(value: ChartRange.month, label: Text(l10n.progressRangeMonth, key: const Key('progress.range.month'))),
-								],
-								selected: {state.range},
-								onSelectionChanged: (selection) => context.read<ProgressCubit>().selectRange(selection.single),
+					padding: const EdgeInsets.only(top: 16, bottom: 10),
+					child: Row(
+						children: [
+							Text(l10n.progressRange, style: theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+							const Spacer(),
+							Semantics(
+								label: l10n.progressRange,
+								child: SegmentedButton<ChartRange>(
+									key: const Key('progress.range'),
+									showSelectedIcon: false,
+									segments: [
+										ButtonSegment(value: ChartRange.week, label: Text(l10n.progressRangeWeek, key: const Key('progress.range.week'))),
+										ButtonSegment(value: ChartRange.month, label: Text(l10n.progressRangeMonth, key: const Key('progress.range.month'))),
+									],
+									selected: {state.range},
+									onSelectionChanged: (selection) => context.read<ProgressCubit>().selectRange(selection.single),
+								),
 							),
-						),
+						],
 					),
 				),
 				section(
 					l10n.progressForecast(state.range.days),
+					Icons.event_available_rounded,
 					key: const Key('progress.forecast'),
 					Column(children: [SimpleBarChart(data: forecast, maxLabel: l10n.progressChartMax), table(forecast)]),
 				),
+				const SizedBox(height: 12),
 				section(
 					l10n.progressHistory(state.range.days),
+					Icons.bar_chart_rounded,
 					key: const Key('progress.history'),
 					Column(children: [SimpleBarChart(data: history, maxLabel: l10n.progressChartMax), table(history)]),
 				),
@@ -138,22 +197,61 @@ class _ProgressView extends StatelessWidget {
 	}
 }
 
-/// Hero number with its label (a stat tile, not a chart).
-class _StatTile extends StatelessWidget {
-	const _StatTile({required this.label, required this.value});
+/// Hero number with its label and icon badge (a stat tile, not a chart).
+class _StatCard extends StatelessWidget {
+	const _StatCard({
+		required this.label,
+		required this.value,
+		required this.icon,
+		required this.tint,
+		required this.container,
+	});
 
 	final String label;
 	final String value;
+	final IconData icon;
+	final Color tint;
+	final Color container;
 
 	@override
 	Widget build(BuildContext context) {
 		final theme = Theme.of(context);
-		return Expanded(
-			child: Column(
-				children: [
-					Text(value, style: theme.textTheme.headlineSmall),
-					Text(label, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-				],
+		return Card(
+			child: Padding(
+				padding: const EdgeInsets.all(14),
+				child: Row(
+					children: [
+						Container(
+							width: 40,
+							height: 40,
+							decoration: BoxDecoration(
+								color: container,
+								borderRadius: BorderRadius.circular(12),
+							),
+							child: Icon(icon, size: 20, color: tint),
+						),
+						const SizedBox(width: 12),
+						Expanded(
+							child: Column(
+								crossAxisAlignment: CrossAxisAlignment.start,
+								children: [
+									Text(
+										value,
+										style: theme.textTheme.headlineSmall?.copyWith(
+											fontFeatures: const [FontFeature.tabularFigures()],
+										),
+									),
+									Text(
+										label,
+										maxLines: 1,
+										overflow: TextOverflow.ellipsis,
+										style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+									),
+								],
+							),
+						),
+					],
+				),
 			),
 		);
 	}

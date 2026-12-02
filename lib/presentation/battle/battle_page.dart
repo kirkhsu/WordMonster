@@ -9,6 +9,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../common/error_messages.dart';
 import '../common/failure_view.dart';
 import '../monster/monster_avatar.dart';
+import '../theme/app_theme.dart';
 import 'battle_cubit.dart';
 
 class BattlePage extends StatelessWidget {
@@ -50,38 +51,110 @@ class _AskingView extends StatelessWidget {
 	Widget build(BuildContext context) {
 		final l10n = AppLocalizations.of(context);
 		final theme = Theme.of(context);
+		final scheme = theme.colorScheme;
+		final colors = AppColors.of(context);
 		final cubit = context.read<BattleCubit>();
 		final question = state.question;
 		final outcome = state.outcome;
+		final rarityColor = colors.rarityColor(state.enemy.rarity);
 
 		return ListView(
-			padding: const EdgeInsets.all(16),
+			padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
 			children: [
-				Text(l10n.battleQuestionProgress(state.questionNumber, state.questionCount), style: theme.textTheme.labelLarge),
-				const SizedBox(height: 8),
-				Center(
-					child: _Shake(
-						trigger: state.enemyHp.current,
-						child: MonsterAvatar(species: state.enemy, size: 140),
+				// Top HUD: question counter + player hearts
+				Row(
+					children: [
+						Container(
+							padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+							decoration: BoxDecoration(
+								color: scheme.secondaryContainer.withValues(alpha: 0.7),
+								borderRadius: BorderRadius.circular(999),
+							),
+							child: Text(
+								l10n.battleQuestionProgress(state.questionNumber, state.questionCount),
+								style: theme.textTheme.labelMedium?.copyWith(
+									color: scheme.onSecondaryContainer,
+									fontWeight: FontWeight.w700,
+								),
+							),
+						),
+						const Spacer(),
+						_Hearts(label: l10n.battleYourHp, hp: state.learnerHp),
+					],
+				),
+				const SizedBox(height: 12),
+
+				// Arena stage card with enemy avatar & animated HP bar
+				Container(
+					padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+					decoration: BoxDecoration(
+						gradient: RadialGradient(
+							center: const Alignment(0, -0.25),
+							radius: 1.15,
+							colors: [
+								rarityColor.withValues(alpha: 0.16),
+								scheme.surfaceContainerLow,
+							],
+						),
+						borderRadius: BorderRadius.circular(22),
+						border: Border.all(color: rarityColor.withValues(alpha: 0.3)),
+					),
+					child: Column(
+						children: [
+							_Shake(
+								trigger: state.enemyHp.current,
+								child: MonsterAvatar(species: state.enemy, size: 124),
+							),
+							const SizedBox(height: 8),
+							_HpBar(
+								label: l10n.battleEnemyHp(state.enemy.name),
+								hp: state.enemyHp,
+								barColor: rarityColor,
+								key: const Key('battle.enemyHp'),
+							),
+						],
 					),
 				),
-				_HpBar(label: l10n.battleEnemyHp(state.enemy.name), hp: state.enemyHp, key: const Key('battle.enemyHp')),
-				const SizedBox(height: 8),
-				_Hearts(label: l10n.battleYourHp, hp: state.learnerHp),
-				const Divider(height: 32),
-				Text(
-					question.direction == QuestionDirection.enToZh ? l10n.battlePromptEnToZh : l10n.battlePromptZhToEn,
-					style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-					textAlign: TextAlign.center,
+				const SizedBox(height: 14),
+
+				// Prompt card
+				Card(
+					child: Padding(
+						padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+						child: Column(
+							children: [
+								Container(
+									padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+									decoration: BoxDecoration(
+										color: scheme.surfaceContainerHighest.withValues(alpha: 0.7),
+										borderRadius: BorderRadius.circular(999),
+									),
+									child: Text(
+										question.direction == QuestionDirection.enToZh ? l10n.battlePromptEnToZh : l10n.battlePromptZhToEn,
+										style: theme.textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant),
+										textAlign: TextAlign.center,
+									),
+								),
+								const SizedBox(height: 10),
+								Text(
+									question.prompt,
+									key: const Key('battle.prompt'),
+									style: theme.textTheme.headlineMedium,
+									textAlign: TextAlign.center,
+								),
+							],
+						),
+					),
 				),
-				const SizedBox(height: 8),
-				Text(question.prompt, key: const Key('battle.prompt'), style: theme.textTheme.headlineMedium, textAlign: TextAlign.center),
-				const SizedBox(height: 16),
+				const SizedBox(height: 12),
+
+				// Answer options
 				for (var i = 0; i < question.options.length; i++)
 					Padding(
 						padding: const EdgeInsets.symmetric(vertical: 4),
 						child: _OptionButton(
 							key: Key('battle.option.$i'),
+							index: i,
 							text: question.options[i],
 							mark: outcome == null
 								? null
@@ -93,19 +166,51 @@ class _AskingView extends StatelessWidget {
 							onPressed: outcome == null ? () => cubit.answer(i) : null,
 						),
 					),
+
+				// Answer feedback & next button
 				if (outcome != null) ...[
 					const SizedBox(height: 12),
-					Text(
-						outcome.isCorrect ? l10n.battleCorrect : l10n.battleWrong,
-						key: const Key('battle.feedback'),
-						textAlign: TextAlign.center,
-						style: theme.textTheme.titleMedium,
+					Container(
+						padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+						decoration: BoxDecoration(
+							color: outcome.isCorrect ? colors.successContainer : colors.dangerContainer,
+							borderRadius: BorderRadius.circular(14),
+							border: Border.all(
+								color: (outcome.isCorrect ? colors.success : colors.danger).withValues(alpha: 0.35),
+							),
+						),
+						child: Row(
+							mainAxisAlignment: MainAxisAlignment.center,
+							children: [
+								Icon(
+									outcome.isCorrect ? Icons.bolt_rounded : Icons.heart_broken_rounded,
+									size: 20,
+									color: outcome.isCorrect ? colors.onSuccessContainer : colors.onDangerContainer,
+								),
+								const SizedBox(width: 8),
+								Flexible(
+									child: Text(
+										outcome.isCorrect ? l10n.battleCorrect : l10n.battleWrong,
+										key: const Key('battle.feedback'),
+										textAlign: TextAlign.center,
+										style: theme.textTheme.titleSmall?.copyWith(
+											color: outcome.isCorrect ? colors.onSuccessContainer : colors.onDangerContainer,
+											fontWeight: FontWeight.w700,
+										),
+									),
+								),
+							],
+						),
 					),
 					const SizedBox(height: 12),
-					FilledButton(
-						key: const Key('battle.next'),
-						onPressed: cubit.next,
-						child: Text(outcome.status == BattleStatus.inProgress ? l10n.battleNext : l10n.battleSeeResult),
+					SizedBox(
+						height: 52,
+						child: FilledButton.icon(
+							key: const Key('battle.next'),
+							onPressed: cubit.next,
+							icon: Icon(outcome.status == BattleStatus.inProgress ? Icons.arrow_forward_rounded : Icons.flag_rounded, size: 20),
+							label: Text(outcome.status == BattleStatus.inProgress ? l10n.battleNext : l10n.battleSeeResult),
+						),
 					),
 				],
 			],
@@ -116,54 +221,125 @@ class _AskingView extends StatelessWidget {
 /// Answer option. After answering, the correct option shows a check and the
 /// wrong pick a cross, so feedback never relies on color alone.
 class _OptionButton extends StatelessWidget {
-	const _OptionButton({super.key, required this.text, required this.mark, required this.onPressed});
+	const _OptionButton({super.key, required this.index, required this.text, required this.mark, required this.onPressed});
 
+	final int index;
 	final String text;
 
 	/// true = correct answer, false = the learner's wrong pick, null = neutral.
 	final bool? mark;
 	final VoidCallback? onPressed;
 
+	static const _letters = ['A', 'B', 'C', 'D'];
+
 	@override
 	Widget build(BuildContext context) {
-		final scheme = Theme.of(context).colorScheme;
-		final (Color? background, Color? foreground, IconData? icon) = switch (mark) {
-			true => (scheme.primaryContainer, scheme.onPrimaryContainer, Icons.check_circle),
-			false => (scheme.errorContainer, scheme.onErrorContainer, Icons.cancel),
-			null => (null, null, null),
+		final theme = Theme.of(context);
+		final scheme = theme.colorScheme;
+		final colors = AppColors.of(context);
+		final (Color background, Color foreground, Color borderColor, IconData? icon) = switch (mark) {
+			true => (colors.successContainer, colors.onSuccessContainer, colors.success, Icons.check_circle),
+			false => (colors.dangerContainer, colors.onDangerContainer, colors.danger, Icons.cancel),
+			null => (scheme.surface, scheme.onSurface, colors.cardBorder, null),
 		};
-		return OutlinedButton.icon(
+
+		return OutlinedButton(
 			onPressed: onPressed,
 			style: OutlinedButton.styleFrom(
 				backgroundColor: background,
 				foregroundColor: foreground,
-				disabledForegroundColor: foreground,
-				padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+				disabledBackgroundColor: mark == null ? scheme.surfaceContainerLowest : background,
+				disabledForegroundColor: mark == null ? scheme.onSurfaceVariant : foreground,
+				side: BorderSide(color: borderColor, width: mark == null ? 1.1 : 1.6),
+				padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 14),
+				shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
 				alignment: Alignment.centerLeft,
 			),
-			icon: icon == null ? const SizedBox(width: 24) : Icon(icon),
-			label: Text(text, maxLines: 2, overflow: TextOverflow.ellipsis),
+			child: Row(
+				children: [
+					if (icon != null)
+						Icon(icon, size: 24, color: foreground)
+					else
+						Container(
+							width: 26,
+							height: 26,
+							alignment: Alignment.center,
+							decoration: BoxDecoration(
+								color: scheme.surfaceContainerHighest.withValues(alpha: 0.75),
+								borderRadius: BorderRadius.circular(8),
+							),
+							child: Text(
+								index < _letters.length ? _letters[index] : '${index + 1}',
+								style: theme.textTheme.labelMedium?.copyWith(
+									color: scheme.onSurfaceVariant,
+									fontWeight: FontWeight.w700,
+								),
+							),
+						),
+					const SizedBox(width: 12),
+					Expanded(
+						child: Text(
+							text,
+							maxLines: 2,
+							overflow: TextOverflow.ellipsis,
+							style: theme.textTheme.bodyLarge?.copyWith(
+								fontWeight: mark == null ? FontWeight.w500 : FontWeight.w700,
+								color: mark == null ? null : foreground,
+							),
+						),
+					),
+				],
+			),
 		);
 	}
 }
 
 class _HpBar extends StatelessWidget {
-	const _HpBar({super.key, required this.label, required this.hp});
+	const _HpBar({super.key, required this.label, required this.hp, required this.barColor});
 
 	final String label;
 	final HitPoints hp;
+	final Color barColor;
 
 	@override
 	Widget build(BuildContext context) {
 		final theme = Theme.of(context);
+		final ratio = hp.max == 0 ? 0.0 : (hp.current / hp.max).clamp(0.0, 1.0);
 		return Column(
 			crossAxisAlignment: CrossAxisAlignment.start,
 			children: [
-				Text('$label  ${hp.current}/${hp.max}', style: theme.textTheme.bodySmall),
-				const SizedBox(height: 4),
+				Row(
+					children: [
+						Expanded(
+							child: Text(
+								label,
+								style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700),
+								overflow: TextOverflow.ellipsis,
+							),
+						),
+						Text(
+							'${hp.current}/${hp.max}',
+							style: theme.textTheme.labelMedium?.copyWith(
+								color: theme.colorScheme.onSurfaceVariant,
+								fontFeatures: const [FontFeature.tabularFigures()],
+							),
+						),
+					],
+				),
+				const SizedBox(height: 6),
 				ClipRRect(
-					borderRadius: BorderRadius.circular(4),
-					child: LinearProgressIndicator(value: hp.current / hp.max, minHeight: 10),
+					borderRadius: BorderRadius.circular(999),
+					child: TweenAnimationBuilder<double>(
+						tween: Tween<double>(end: ratio),
+						duration: const Duration(milliseconds: 280),
+						curve: Curves.easeOutCubic,
+						builder: (context, value, _) => LinearProgressIndicator(
+							value: value,
+							minHeight: 10,
+							backgroundColor: theme.colorScheme.surfaceContainerHighest,
+							valueColor: AlwaysStoppedAnimation<Color>(barColor),
+						),
+					),
 				),
 			],
 		);
@@ -178,16 +354,29 @@ class _Hearts extends StatelessWidget {
 
 	@override
 	Widget build(BuildContext context) {
-		final scheme = Theme.of(context).colorScheme;
+		final colors = AppColors.of(context);
 		return Semantics(
 			label: '$label ${hp.current}/${hp.max}',
-			child: Row(
-				children: [
-					Text(label, style: Theme.of(context).textTheme.bodySmall),
-					const SizedBox(width: 8),
-					for (var i = 0; i < hp.max; i++)
-						Icon(i < hp.current ? Icons.favorite : Icons.favorite_border, color: scheme.error, size: 20),
-				],
+			child: Container(
+				padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+				decoration: BoxDecoration(
+					color: colors.dangerContainer.withValues(alpha: 0.7),
+					borderRadius: BorderRadius.circular(999),
+				),
+				child: Row(
+					mainAxisSize: MainAxisSize.min,
+					children: [
+						for (var i = 0; i < hp.max; i++)
+							Padding(
+								padding: const EdgeInsets.symmetric(horizontal: 1.5),
+								child: Icon(
+									i < hp.current ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+									color: colors.danger,
+									size: 18,
+								),
+							),
+					],
+				),
 			),
 		);
 	}
@@ -224,32 +413,103 @@ class _ResultView extends StatelessWidget {
 	Widget build(BuildContext context) {
 		final l10n = AppLocalizations.of(context);
 		final theme = Theme.of(context);
+		final colors = AppColors.of(context);
+		final won = state.result == BattleStatus.won;
 		final title = switch (state.result) {
 			BattleStatus.won => l10n.battleWon,
 			BattleStatus.lost => l10n.battleLost,
 			_ => l10n.battleEscaped,
 		};
+		final accent = won ? colors.success : state.result == BattleStatus.lost ? colors.danger : colors.warning;
+		final container = won ? colors.successContainer : state.result == BattleStatus.lost ? colors.dangerContainer : colors.warningContainer;
+
 		return ListView(
 			padding: const EdgeInsets.all(24),
 			children: [
-				Center(child: MonsterAvatar(species: state.enemy, size: 160)),
-				const SizedBox(height: 16),
-				Text(title, key: const Key('battle.result'), style: theme.textTheme.headlineMedium, textAlign: TextAlign.center),
-				const SizedBox(height: 8),
-				Text(l10n.battleScore(state.correctCount, state.answeredCount), textAlign: TextAlign.center),
-				if (state.result == BattleStatus.won) ...[
-					const SizedBox(height: 8),
-					Text(
-						state.newlyCaptured ? l10n.battleCaptured(state.enemy.name) : l10n.battleMonsterGrew(state.enemy.name),
-						key: const Key('battle.capture'),
-						textAlign: TextAlign.center,
-						style: theme.textTheme.titleMedium?.copyWith(color: theme.colorScheme.primary),
+				Container(
+					padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
+					decoration: BoxDecoration(
+						gradient: RadialGradient(
+							center: const Alignment(0, -0.35),
+							radius: 1.1,
+							colors: [
+								accent.withValues(alpha: 0.16),
+								theme.colorScheme.surfaceContainerLow,
+							],
+						),
+						borderRadius: BorderRadius.circular(24),
+						border: Border.all(color: accent.withValues(alpha: 0.3)),
 					),
-				],
+					child: Column(
+						children: [
+							MonsterAvatar(species: state.enemy, size: 156),
+							const SizedBox(height: 16),
+							Container(
+								padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+								decoration: BoxDecoration(
+									color: container,
+									borderRadius: BorderRadius.circular(999),
+								),
+								child: Text(
+									title,
+									key: const Key('battle.result'),
+									style: theme.textTheme.headlineSmall?.copyWith(color: accent),
+									textAlign: TextAlign.center,
+								),
+							),
+							const SizedBox(height: 12),
+							Text(
+								l10n.battleScore(state.correctCount, state.answeredCount),
+								textAlign: TextAlign.center,
+								style: theme.textTheme.titleMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+							),
+							if (won) ...[
+								const SizedBox(height: 14),
+								Container(
+									padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+									decoration: BoxDecoration(
+										color: colors.streakContainer,
+										borderRadius: BorderRadius.circular(14),
+										border: Border.all(color: colors.streak.withValues(alpha: 0.3)),
+									),
+									child: Row(
+										mainAxisSize: MainAxisSize.min,
+										children: [
+											Icon(Icons.auto_awesome_rounded, size: 18, color: colors.streak),
+											const SizedBox(width: 6),
+											Flexible(
+												child: Text(
+													state.newlyCaptured ? l10n.battleCaptured(state.enemy.name) : l10n.battleMonsterGrew(state.enemy.name),
+													key: const Key('battle.capture'),
+													textAlign: TextAlign.center,
+													style: theme.textTheme.titleSmall?.copyWith(color: colors.streak, fontWeight: FontWeight.w700),
+												),
+											),
+										],
+									),
+								),
+							],
+						],
+					),
+				),
 				const SizedBox(height: 24),
-				FilledButton(key: const Key('battle.again'), onPressed: context.read<BattleCubit>().start, child: Text(l10n.battleAgain)),
-				const SizedBox(height: 8),
-				OutlinedButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.battleLeave)),
+				SizedBox(
+					height: 54,
+					child: FilledButton.icon(
+						key: const Key('battle.again'),
+						onPressed: context.read<BattleCubit>().start,
+						icon: const Icon(Icons.replay_rounded, size: 20),
+						label: Text(l10n.battleAgain),
+					),
+				),
+				const SizedBox(height: 10),
+				SizedBox(
+					height: 50,
+					child: OutlinedButton(
+						onPressed: () => Navigator.of(context).pop(),
+						child: Text(l10n.battleLeave),
+					),
+				),
 			],
 		);
 	}

@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/di/service_locator.dart';
 import '../../application/learner/learner_service.dart';
-import '../../domain/domain.dart';
+import '../../domain/domain.dart' hide Card;
 import '../../l10n/generated/app_localizations.dart';
 import '../backup/backup_section.dart';
 import '../common/error_messages.dart';
@@ -133,9 +133,11 @@ class _SettingsForm extends StatelessWidget {
 	Widget build(BuildContext context) {
 		final l10n = AppLocalizations.of(context);
 		final theme = Theme.of(context);
+		final scheme = theme.colorScheme;
 		final cubit = context.read<SettingsCubit>();
 		final d = state.draft;
 		final time = '${d.reminderTime.hour.toString().padLeft(2, '0')}:${d.reminderTime.minute.toString().padLeft(2, '0')}';
+		final reminderActive = state.remindersSupported && d.reminderEnabled;
 
 		Widget slider({
 			required Key key,
@@ -153,89 +155,159 @@ class _SettingsForm extends StatelessWidget {
 				child: Column(
 					crossAxisAlignment: CrossAxisAlignment.start,
 					children: [
-						Row(children: [Expanded(child: Text(label)), Text(value, style: theme.textTheme.titleSmall)]),
-						if (hint != null) Text(hint, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+						Row(
+							children: [
+								Expanded(child: Text(label, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500))),
+								const SizedBox(width: 8),
+								Container(
+									padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+									decoration: BoxDecoration(
+										color: scheme.primaryContainer.withValues(alpha: 0.7),
+										borderRadius: BorderRadius.circular(999),
+									),
+									child: Text(
+										value,
+										style: theme.textTheme.labelMedium?.copyWith(
+											color: scheme.onPrimaryContainer,
+											fontWeight: FontWeight.w700,
+											fontFeatures: const [FontFeature.tabularFigures()],
+										),
+									),
+								),
+							],
+						),
+						if (hint != null) ...[
+							const SizedBox(height: 2),
+							Text(hint, style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+						],
 						Slider(key: key, value: current, min: min, max: max, divisions: divisions, label: value, onChanged: onChanged),
 					],
 				),
 			);
 
 		return ListView(
-			padding: const EdgeInsets.all(16),
+			padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
 			children: [
-				Text(l10n.settingsStudy, style: theme.textTheme.titleMedium),
-				slider(
-					key: const Key('settings.newLimit'),
-					label: l10n.settingsDailyNewLimit,
-					value: l10n.settingsCardsValue(d.dailyNewLimit),
-					current: d.dailyNewLimit.toDouble().clamp(0, 100),
-					min: 0,
-					max: 100,
-					divisions: 20,
-					onChanged: (v) => cubit.edit((s) => s.copyWith(dailyNewLimit: v.round())),
-				),
-				slider(
-					key: const Key('settings.retention'),
-					label: l10n.settingsRetention,
-					hint: l10n.settingsRetentionHint,
-					value: l10n.settingsPercentValue((d.desiredRetention * 100).round()),
-					current: d.desiredRetention,
-					min: Scheduler.minDesiredRetention,
-					max: Scheduler.maxDesiredRetention,
-					divisions: 27,
-					// Round to whole percents so float steps stay inside the valid range.
-					onChanged: (v) => cubit.edit((s) => s.copyWith(desiredRetention: (v * 100).round() / 100)),
-				),
-				slider(
-					key: const Key('settings.weakWindow'),
-					label: l10n.settingsWeakWindow,
-					value: l10n.settingsTimesValue(d.weakWindowSize),
-					current: d.weakWindowSize.toDouble().clamp(3, 20),
-					min: 3,
-					max: 20,
-					divisions: 17,
-					onChanged: (v) => cubit.edit((s) => s.copyWith(weakWindowSize: v.round())),
-				),
-				slider(
-					key: const Key('settings.weakThreshold'),
-					label: l10n.settingsWeakThreshold,
-					value: l10n.settingsPercentValue((d.weakThreshold * 100).round()),
-					current: d.weakThreshold.clamp(0.1, 1),
-					min: 0.1,
-					max: 1,
-					divisions: 9,
-					onChanged: (v) => cubit.edit((s) => s.copyWith(weakThreshold: (v * 10).round() / 10)),
-				),
-				const Divider(height: 32),
-				SwitchListTile(
-					key: const Key('settings.reminder'),
-					contentPadding: EdgeInsets.zero,
-					title: Text(l10n.settingsReminder),
-					subtitle: state.remindersSupported ? null : Text(l10n.settingsReminderUnsupported),
-					value: d.reminderEnabled,
-					onChanged: state.remindersSupported ? (v) => cubit.edit((s) => s.copyWith(reminderEnabled: v)) : null,
-				),
-				ListTile(
-					key: const Key('settings.reminderTime'),
-					contentPadding: EdgeInsets.zero,
-					enabled: state.remindersSupported && d.reminderEnabled,
-					title: Text(l10n.settingsReminderTime),
-					// ListTile greys its title when disabled but not a custom trailing widget.
-					trailing: Text(
-						time,
-						style: theme.textTheme.titleMedium?.copyWith(
-							color: state.remindersSupported && d.reminderEnabled ? null : theme.disabledColor,
+				// Study parameters section card
+				Card(
+					child: Padding(
+						padding: const EdgeInsets.all(16),
+						child: Column(
+							crossAxisAlignment: CrossAxisAlignment.start,
+							children: [
+								Row(
+									children: [
+										Icon(Icons.tune_rounded, size: 18, color: scheme.primary),
+										const SizedBox(width: 8),
+										Text(l10n.settingsStudy, style: theme.textTheme.titleMedium),
+									],
+								),
+								slider(
+									key: const Key('settings.newLimit'),
+									label: l10n.settingsDailyNewLimit,
+									value: l10n.settingsCardsValue(d.dailyNewLimit),
+									current: d.dailyNewLimit.toDouble().clamp(0, 100),
+									min: 0,
+									max: 100,
+									divisions: 20,
+									onChanged: (v) => cubit.edit((s) => s.copyWith(dailyNewLimit: v.round())),
+								),
+								slider(
+									key: const Key('settings.retention'),
+									label: l10n.settingsRetention,
+									hint: l10n.settingsRetentionHint,
+									value: l10n.settingsPercentValue((d.desiredRetention * 100).round()),
+									current: d.desiredRetention,
+									min: Scheduler.minDesiredRetention,
+									max: Scheduler.maxDesiredRetention,
+									divisions: 27,
+									// Round to whole percents so float steps stay inside the valid range.
+									onChanged: (v) => cubit.edit((s) => s.copyWith(desiredRetention: (v * 100).round() / 100)),
+								),
+								slider(
+									key: const Key('settings.weakWindow'),
+									label: l10n.settingsWeakWindow,
+									value: l10n.settingsTimesValue(d.weakWindowSize),
+									current: d.weakWindowSize.toDouble().clamp(3, 20),
+									min: 3,
+									max: 20,
+									divisions: 17,
+									onChanged: (v) => cubit.edit((s) => s.copyWith(weakWindowSize: v.round())),
+								),
+								slider(
+									key: const Key('settings.weakThreshold'),
+									label: l10n.settingsWeakThreshold,
+									value: l10n.settingsPercentValue((d.weakThreshold * 100).round()),
+									current: d.weakThreshold.clamp(0.1, 1),
+									min: 0.1,
+									max: 1,
+									divisions: 9,
+									onChanged: (v) => cubit.edit((s) => s.copyWith(weakThreshold: (v * 10).round() / 10)),
+								),
+							],
 						),
 					),
-					onTap: () => _pickTime(context),
 				),
-				const SizedBox(height: 24),
-				FilledButton(
-					key: const Key('settings.save'),
-					onPressed: state.saving ? null : () => _save(context),
-					child: Text(l10n.actionSave),
+				const SizedBox(height: 12),
+
+				// Reminder section card
+				Card(
+					child: Padding(
+						padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+						child: Column(
+							children: [
+								SwitchListTile(
+									key: const Key('settings.reminder'),
+									contentPadding: EdgeInsets.zero,
+									secondary: Icon(Icons.notifications_outlined, color: scheme.primary),
+									title: Text(l10n.settingsReminder),
+									subtitle: state.remindersSupported ? null : Text(l10n.settingsReminderUnsupported),
+									value: d.reminderEnabled,
+									onChanged: state.remindersSupported ? (v) => cubit.edit((s) => s.copyWith(reminderEnabled: v)) : null,
+								),
+								const Divider(height: 1),
+								ListTile(
+									key: const Key('settings.reminderTime'),
+									contentPadding: EdgeInsets.zero,
+									enabled: reminderActive,
+									leading: Icon(Icons.schedule_rounded, color: reminderActive ? scheme.primary : theme.disabledColor),
+									title: Text(l10n.settingsReminderTime),
+									// ListTile greys its title when disabled but not a custom trailing widget.
+									trailing: Container(
+										padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+										decoration: BoxDecoration(
+											color: reminderActive ? scheme.primaryContainer.withValues(alpha: 0.7) : scheme.surfaceContainerHighest.withValues(alpha: 0.5),
+											borderRadius: BorderRadius.circular(10),
+										),
+										child: Text(
+											time,
+											style: theme.textTheme.titleSmall?.copyWith(
+												color: reminderActive ? scheme.onPrimaryContainer : theme.disabledColor,
+												fontFeatures: const [FontFeature.tabularFigures()],
+											),
+										),
+									),
+									onTap: () => _pickTime(context),
+								),
+							],
+						),
+					),
 				),
-				const Divider(height: 48),
+				const SizedBox(height: 16),
+
+				SizedBox(
+					height: 52,
+					child: FilledButton.icon(
+						key: const Key('settings.save'),
+						onPressed: state.saving ? null : () => _save(context),
+						icon: state.saving
+							? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
+							: const Icon(Icons.check_rounded, size: 20),
+						label: Text(l10n.actionSave),
+					),
+				),
+				const SizedBox(height: 16),
+
 				// A restore replaces the settings too, so reload the form afterwards.
 				BackupSection(onRestored: cubit.load),
 			],

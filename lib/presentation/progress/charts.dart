@@ -154,9 +154,9 @@ class SegmentedBar extends StatelessWidget {
 			crossAxisAlignment: CrossAxisAlignment.start,
 			children: [
 				ClipRRect(
-					borderRadius: BorderRadius.circular(4),
+					borderRadius: BorderRadius.circular(8),
 					child: SizedBox(
-						height: 20,
+						height: 22,
 						child: Row(
 							children: [
 								for (var i = 0; i < visible.length; i++)
@@ -174,18 +174,18 @@ class SegmentedBar extends StatelessWidget {
 						),
 					),
 				),
-				const SizedBox(height: 12),
+				const SizedBox(height: 14),
 				for (final segment in segments)
 					Padding(
-						padding: const EdgeInsets.symmetric(vertical: 2),
+						padding: const EdgeInsets.symmetric(vertical: 3),
 						child: Row(
 							children: [
 								Container(
 									width: 12,
 									height: 12,
-									decoration: BoxDecoration(color: segment.color, borderRadius: BorderRadius.circular(2)),
+									decoration: BoxDecoration(color: segment.color, borderRadius: BorderRadius.circular(4)),
 								),
-								const SizedBox(width: 8),
+								const SizedBox(width: 10),
 								Text(legendText(segment, _percent(segment.value, total)), style: theme.textTheme.bodyMedium),
 							],
 						),
@@ -207,15 +207,49 @@ class ChartDataTable extends StatelessWidget {
 
 	@override
 	Widget build(BuildContext context) {
+		final theme = Theme.of(context);
 		return ExpansionTile(
-			title: Text(title, style: Theme.of(context).textTheme.labelLarge),
+			shape: const Border(),
+			collapsedShape: const Border(),
+			title: Text(title, style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.primary)),
 			tilePadding: EdgeInsets.zero,
+			childrenPadding: const EdgeInsets.only(top: 4, bottom: 8),
 			children: [
 				Table(
 					columnWidths: const {0: FlexColumnWidth(), 1: IntrinsicColumnWidth()},
 					children: [
-						TableRow(children: [Text(columns.$1), Text(columns.$2)]),
-						for (final row in rows) TableRow(children: [Text(row.$1), Text(row.$2, textAlign: TextAlign.end)]),
+						TableRow(
+							decoration: BoxDecoration(
+								border: Border(bottom: BorderSide(color: theme.colorScheme.outlineVariant)),
+							),
+							children: [
+								Padding(
+									padding: const EdgeInsets.only(bottom: 6),
+									child: Text(columns.$1, style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+								),
+								Padding(
+									padding: const EdgeInsets.only(bottom: 6),
+									child: Text(columns.$2, textAlign: TextAlign.end, style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+								),
+							],
+						),
+						for (final row in rows)
+							TableRow(
+								children: [
+									Padding(
+										padding: const EdgeInsets.symmetric(vertical: 5),
+										child: Text(row.$1, style: theme.textTheme.bodyMedium),
+									),
+									Padding(
+										padding: const EdgeInsets.symmetric(vertical: 5),
+										child: Text(
+											row.$2,
+											textAlign: TextAlign.end,
+											style: theme.textTheme.bodyMedium?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+										),
+									),
+								],
+							),
 					],
 				),
 			],

@@ -41,10 +41,15 @@ class PronounceButton extends StatelessWidget {
 	@override
 	Widget build(BuildContext context) {
 		final l10n = AppLocalizations.of(context);
-		return IconButton(
+		final scheme = Theme.of(context).colorScheme;
+		return IconButton.filledTonal(
 			key: Key(example ? 'pronounce.example' : 'pronounce'),
 			tooltip: example ? l10n.pronounceExample : l10n.pronounce,
-			icon: Icon(example ? Icons.record_voice_over_outlined : Icons.volume_up),
+			style: IconButton.styleFrom(
+				backgroundColor: scheme.primaryContainer.withValues(alpha: 0.7),
+				foregroundColor: scheme.onPrimaryContainer,
+			),
+			icon: Icon(example ? Icons.record_voice_over_rounded : Icons.volume_up_rounded, size: 20),
 			onPressed: () => _play(context),
 		);
 	}

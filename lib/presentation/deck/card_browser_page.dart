@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart' hide Card;
+import 'package:material_ui/material_ui.dart' as material show Card;
 
 import '../../app/di/service_locator.dart';
 import '../../application/deck/deck_service.dart';
@@ -9,6 +10,7 @@ import '../common/error_messages.dart';
 import '../common/error_reporter.dart';
 import '../common/failure_view.dart';
 import '../common/pronounce_button.dart';
+import '../theme/app_theme.dart';
 import 'deck_dialogs.dart';
 
 final class CardBrowserState {
@@ -104,10 +106,23 @@ class CardBrowserPage extends StatelessWidget {
 	}
 }
 
-class _CardBrowserView extends StatelessWidget {
+class _CardBrowserView extends StatefulWidget {
 	const _CardBrowserView({required this.deck});
 
 	final Deck deck;
+
+	@override
+	State<_CardBrowserView> createState() => _CardBrowserViewState();
+}
+
+class _CardBrowserViewState extends State<_CardBrowserView> {
+	final _searchController = TextEditingController();
+
+	@override
+	void dispose() {
+		_searchController.dispose();
+		super.dispose();
+	}
 
 	Future<void> _run(BuildContext context, Future<void> Function() command) async {
 		final messenger = ScaffoldMessenger.of(context);
@@ -134,6 +149,7 @@ class _CardBrowserView extends StatelessWidget {
 		final confirmed = await showDialog<bool>(
 			context: context,
 			builder: (context) => AlertDialog(
+				icon: Icon(Icons.delete_outline_rounded, color: Theme.of(context).colorScheme.error, size: 28),
 				title: Text(l10n.cardDeleteConfirmTitle(card.content.headword)),
 				content: Text(l10n.cardDeleteConfirmBody),
 				actions: [
@@ -155,24 +171,63 @@ class _CardBrowserView extends StatelessWidget {
 	@override
 	Widget build(BuildContext context) {
 		final l10n = AppLocalizations.of(context);
+		final theme = Theme.of(context);
+		final colors = AppColors.of(context);
 		final cubit = context.read<CardBrowserCubit>();
-		final editable = deck.isContentEditable;
+		final editable = widget.deck.isContentEditable;
+
 		return Scaffold(
-			appBar: AppBar(title: Text(deck.name)),
+			appBar: AppBar(title: Text(widget.deck.name)),
 			body: Column(
 				children: [
 					Padding(
-						padding: const EdgeInsets.all(12),
+						padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
 						child: TextField(
 							key: const Key('cards.search'),
-							decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: l10n.cardsSearch),
-							onChanged: cubit.search,
+							controller: _searchController,
+							decoration: InputDecoration(
+								prefixIcon: const Icon(Icons.search_rounded),
+								hintText: l10n.cardsSearch,
+								suffixIcon: _searchController.text.isEmpty
+									? null
+									: IconButton(
+										icon: const Icon(Icons.close_rounded, size: 20),
+										onPressed: () {
+											_searchController.clear();
+											cubit.search('');
+											setState(() {});
+										},
+									),
+							),
+							onChanged: (value) {
+								setState(() {});
+								cubit.search(value);
+							},
 						),
 					),
 					if (!editable)
 						Padding(
-							padding: const EdgeInsets.symmetric(horizontal: 16),
-							child: Text(l10n.cardsReadOnly, style: Theme.of(context).textTheme.bodySmall),
+							padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+							child: Container(
+								width: double.infinity,
+								padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+								decoration: BoxDecoration(
+									color: colors.infoContainer.withValues(alpha: 0.7),
+									borderRadius: BorderRadius.circular(12),
+								),
+								child: Row(
+									children: [
+										Icon(Icons.info_outline_rounded, size: 16, color: colors.onInfoContainer),
+										const SizedBox(width: 8),
+										Expanded(
+											child: Text(
+												l10n.cardsReadOnly,
+												style: theme.textTheme.bodySmall?.copyWith(color: colors.onInfoContainer),
+											),
+										),
+									],
+								),
+							),
 						),
 					Expanded(
 						child: BlocBuilder<CardBrowserCubit, CardBrowserState>(
@@ -181,7 +236,16 @@ class _CardBrowserView extends StatelessWidget {
 									return FailureView(message: ErrorMessages.of(l10n, state.error!), onRetry: () => cubit.search(state.query));
 								}
 								if (!state.loading && state.cards.isEmpty) {
-									return Center(child: Text(l10n.cardsEmpty));
+									return Center(
+										child: Column(
+											mainAxisSize: MainAxisSize.min,
+											children: [
+												Icon(Icons.search_off_rounded, size: 48, color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5)),
+												const SizedBox(height: 12),
+												Text(l10n.cardsEmpty, style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+											],
+										),
+									);
 								}
 								return NotificationListener<ScrollNotification>(
 									onNotification: (notification) {
@@ -190,30 +254,71 @@ class _CardBrowserView extends StatelessWidget {
 										}
 										return false;
 									},
-									child: ListView.builder(
+									child: ListView.separated(
+										padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
 										itemCount: state.cards.length + (state.loading ? 1 : 0),
+										separatorBuilder: (_, __) => const SizedBox(height: 8),
 										itemBuilder: (context, index) {
 											if (index == state.cards.length) {
 												return const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator()));
 											}
 											final card = state.cards[index];
-											return ListTile(
+											return material.Card(
 												key: Key('card.${card.id.value}'),
-												title: Text(card.content.headword),
-												subtitle: Text(card.content.meaningZh.split('\n').first, maxLines: 1, overflow: TextOverflow.ellipsis),
-												onTap: editable ? () => _edit(context, card) : null,
-												trailing: Row(
-													mainAxisSize: MainAxisSize.min,
-													children: [
-														PronounceButton(content: card.content),
-														if (editable)
-															IconButton(
-																key: Key('card.delete.${card.id.value}'),
-																tooltip: l10n.cardDelete,
-																icon: const Icon(Icons.delete_outline),
-																onPressed: () => _delete(context, card),
-															),
-													],
+												clipBehavior: Clip.antiAlias,
+												child: InkWell(
+													onTap: editable ? () => _edit(context, card) : null,
+													child: Padding(
+														padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+														child: Row(
+															children: [
+																Expanded(
+																	child: Column(
+																		crossAxisAlignment: CrossAxisAlignment.start,
+																		children: [
+																			Row(
+																				children: [
+																					Flexible(
+																						child: Text(
+																							card.content.headword,
+																							style: theme.textTheme.titleMedium,
+																							overflow: TextOverflow.ellipsis,
+																						),
+																					),
+																					if (card.content.phonetic != null) ...[
+																						const SizedBox(width: 8),
+																						Flexible(
+																							child: Text(
+																								card.content.phonetic!,
+																								style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+																								overflow: TextOverflow.ellipsis,
+																							),
+																						),
+																					],
+																				],
+																			),
+																			const SizedBox(height: 3),
+																			Text(
+																				card.content.meaningZh.split('\n').first,
+																				maxLines: 1,
+																				overflow: TextOverflow.ellipsis,
+																				style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+																			),
+																		],
+																	),
+																),
+																const SizedBox(width: 4),
+																PronounceButton(content: card.content),
+																if (editable)
+																	IconButton(
+																		key: Key('card.delete.${card.id.value}'),
+																		tooltip: l10n.cardDelete,
+																		icon: Icon(Icons.delete_outline_rounded, color: theme.colorScheme.onSurfaceVariant),
+																		onPressed: () => _delete(context, card),
+																	),
+															],
+														),
+													),
 												),
 											);
 										},

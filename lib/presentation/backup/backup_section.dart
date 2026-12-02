@@ -7,6 +7,7 @@ import '../../domain/domain.dart' show Clock;
 import '../../l10n/generated/app_localizations.dart';
 import '../common/error_messages.dart';
 import '../common/error_reporter.dart';
+import '../theme/app_theme.dart';
 import 'backup_file_gateway.dart';
 
 /// Export / restore controls for the settings screen (FR-14).
@@ -60,6 +61,7 @@ class _BackupSectionState extends State<BackupSection> {
 		final confirmed = await showDialog<bool>(
 			context: context,
 			builder: (context) => AlertDialog(
+				icon: Icon(Icons.warning_amber_rounded, color: Theme.of(context).colorScheme.error, size: 30),
 				title: Text(l10n.backupRestoreConfirmTitle),
 				content: Text(l10n.backupRestoreConfirmBody),
 				actions: [
@@ -95,31 +97,72 @@ class _BackupSectionState extends State<BackupSection> {
 	Widget build(BuildContext context) {
 		final l10n = AppLocalizations.of(context);
 		final theme = Theme.of(context);
-		return Column(
-			crossAxisAlignment: CrossAxisAlignment.stretch,
-			children: [
-				Text(l10n.backupSection, style: theme.textTheme.titleMedium),
-				const SizedBox(height: 4),
-				Text(l10n.backupWarning, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-				const SizedBox(height: 12),
-				if (_busy)
-					Row(children: [const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)), const SizedBox(width: 12), Text(l10n.backupWorking)])
-				else ...[
-					OutlinedButton.icon(
-						key: const Key('backup.export'),
-						icon: const Icon(Icons.upload_file),
-						label: Text(l10n.backupExport),
-						onPressed: () => _run(_export),
-					),
-					const SizedBox(height: 8),
-					OutlinedButton.icon(
-						key: const Key('backup.restore'),
-						icon: const Icon(Icons.settings_backup_restore),
-						label: Text(l10n.backupRestore),
-						onPressed: _confirmAndRestore,
-					),
-				],
-			],
+		final colors = AppColors.of(context);
+		return Card(
+			child: Padding(
+				padding: const EdgeInsets.all(16),
+				child: Column(
+					crossAxisAlignment: CrossAxisAlignment.stretch,
+					children: [
+						Row(
+							children: [
+								Icon(Icons.backup_outlined, size: 18, color: theme.colorScheme.primary),
+								const SizedBox(width: 8),
+								Text(l10n.backupSection, style: theme.textTheme.titleMedium),
+							],
+						),
+						const SizedBox(height: 10),
+						Container(
+							padding: const EdgeInsets.all(12),
+							decoration: BoxDecoration(
+								color: colors.warningContainer.withValues(alpha: 0.65),
+								borderRadius: BorderRadius.circular(12),
+							),
+							child: Row(
+								crossAxisAlignment: CrossAxisAlignment.start,
+								children: [
+									Icon(Icons.info_outline_rounded, size: 18, color: colors.onWarningContainer),
+									const SizedBox(width: 8),
+									Expanded(
+										child: Text(
+											l10n.backupWarning,
+											style: theme.textTheme.bodySmall?.copyWith(color: colors.onWarningContainer, height: 1.4),
+										),
+									),
+								],
+							),
+						),
+						const SizedBox(height: 14),
+						if (_busy)
+							Padding(
+								padding: const EdgeInsets.symmetric(vertical: 8),
+								child: Row(
+									mainAxisAlignment: MainAxisAlignment.center,
+									children: [
+										const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+										const SizedBox(width: 12),
+										Text(l10n.backupWorking),
+									],
+								),
+							)
+						else ...[
+							OutlinedButton.icon(
+								key: const Key('backup.export'),
+								icon: const Icon(Icons.upload_file_rounded, size: 20),
+								label: Text(l10n.backupExport),
+								onPressed: () => _run(_export),
+							),
+							const SizedBox(height: 10),
+							OutlinedButton.icon(
+								key: const Key('backup.restore'),
+								icon: const Icon(Icons.settings_backup_restore_rounded, size: 20),
+								label: Text(l10n.backupRestore),
+								onPressed: _confirmAndRestore,
+							),
+						],
+					],
+				),
+			),
 		);
 	}
 }

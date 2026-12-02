@@ -9,6 +9,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../common/error_messages.dart';
 import '../common/error_reporter.dart';
 import '../common/failure_view.dart';
+import '../theme/app_theme.dart';
 import 'battle_page.dart';
 
 /// A deck and how many learned cards it can put into battle (BR-12).
@@ -72,6 +73,8 @@ class BattleLobbyPage extends StatelessWidget {
 	@override
 	Widget build(BuildContext context) {
 		final l10n = AppLocalizations.of(context);
+		final theme = Theme.of(context);
+		final colors = AppColors.of(context);
 		return BlocProvider(
 			create: (_) => BattleLobbyCubit(decks: locator(), progress: locator())..load(),
 			child: Scaffold(
@@ -84,29 +87,174 @@ class BattleLobbyPage extends StatelessWidget {
 							onRetry: context.read<BattleLobbyCubit>().load,
 						),
 						LobbyLoaded(:final options) when options.isEmpty => Center(
-							child: Padding(padding: const EdgeInsets.all(32), child: Text(l10n.battleNoDecks, textAlign: TextAlign.center)),
+							child: Padding(
+								padding: const EdgeInsets.all(32),
+								child: Column(
+									mainAxisSize: MainAxisSize.min,
+									children: [
+										Container(
+											width: 72,
+											height: 72,
+											decoration: BoxDecoration(
+												color: theme.colorScheme.primaryContainer.withValues(alpha: 0.6),
+												shape: BoxShape.circle,
+											),
+											child: Icon(Icons.sports_martial_arts_rounded, size: 36, color: theme.colorScheme.primary),
+										),
+										const SizedBox(height: 16),
+										Text(
+											l10n.battleNoDecks,
+											textAlign: TextAlign.center,
+											style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+										),
+									],
+								),
+							),
 						),
 						LobbyLoaded(:final options) => ListView(
+							padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
 							children: [
-								Padding(padding: const EdgeInsets.all(16), child: Text(l10n.battleLobbyHint)),
+								Container(
+									padding: const EdgeInsets.all(16),
+									decoration: BoxDecoration(
+										gradient: LinearGradient(
+											colors: [
+												colors.heroStart.withValues(alpha: 0.12),
+												colors.heroEnd.withValues(alpha: 0.06),
+											],
+											begin: Alignment.topLeft,
+											end: Alignment.bottomRight,
+										),
+										borderRadius: BorderRadius.circular(18),
+										border: Border.all(color: theme.colorScheme.primary.withValues(alpha: 0.2)),
+									),
+									child: Row(
+										children: [
+											Container(
+												width: 44,
+												height: 44,
+												decoration: BoxDecoration(
+													color: theme.colorScheme.primary.withValues(alpha: 0.14),
+													borderRadius: BorderRadius.circular(13),
+												),
+												child: Icon(Icons.bolt_rounded, color: theme.colorScheme.primary, size: 24),
+											),
+											const SizedBox(width: 12),
+											Expanded(
+												child: Text(
+													l10n.battleLobbyHint,
+													style: theme.textTheme.bodyMedium?.copyWith(
+														color: theme.colorScheme.onSurface,
+														height: 1.4,
+													),
+												),
+											),
+										],
+									),
+								),
+								const SizedBox(height: 16),
 								for (final option in options)
-									ListTile(
-										key: Key('lobby.${option.deck.id.value}'),
-										leading: Icon(option.isReady ? Icons.sports_martial_arts : Icons.lock_outline),
-										title: Text(option.deck.name),
-										subtitle: Text(option.isReady
-											? l10n.battleDeckReady(option.learnedCount)
-											: l10n.battleDeckNotReady(BattleRules.minLearnedCards, option.learnedCount)),
-										enabled: option.isReady,
-										onTap: () async {
-											final cubit = context.read<BattleLobbyCubit>();
-											await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => BattlePage(deckId: option.deck.id)));
-											await cubit.load();
-										},
+									Padding(
+										padding: const EdgeInsets.only(bottom: 12),
+										child: _ArenaDeckCard(
+											option: option,
+											onTap: option.isReady
+												? () async {
+													final cubit = context.read<BattleLobbyCubit>();
+													await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => BattlePage(deckId: option.deck.id)));
+													await cubit.load();
+												}
+												: null,
+										),
 									),
 							],
 						),
 					},
+				),
+			),
+		);
+	}
+}
+
+class _ArenaDeckCard extends StatelessWidget {
+	const _ArenaDeckCard({required this.option, required this.onTap});
+
+	final BattleDeckOption option;
+	final VoidCallback? onTap;
+
+	@override
+	Widget build(BuildContext context) {
+		final l10n = AppLocalizations.of(context);
+		final theme = Theme.of(context);
+		final scheme = theme.colorScheme;
+		final colors = AppColors.of(context);
+		final ready = option.isReady;
+		final unlockProgress = (option.learnedCount / BattleRules.minLearnedCards).clamp(0.0, 1.0);
+
+		return Card(
+			key: Key('lobby.${option.deck.id.value}'),
+			clipBehavior: Clip.antiAlias,
+			color: ready ? null : scheme.surfaceContainerLowest,
+			child: InkWell(
+				onTap: onTap,
+				child: Padding(
+					padding: const EdgeInsets.all(16),
+					child: Row(
+						children: [
+							Container(
+								width: 48,
+								height: 48,
+								decoration: BoxDecoration(
+									color: ready ? scheme.primaryContainer : scheme.surfaceContainerHighest,
+									borderRadius: BorderRadius.circular(14),
+								),
+								child: Icon(
+									ready ? Icons.sports_martial_arts_rounded : Icons.lock_outline_rounded,
+									color: ready ? scheme.onPrimaryContainer : scheme.onSurfaceVariant,
+									size: 24,
+								),
+							),
+							const SizedBox(width: 14),
+							Expanded(
+								child: Column(
+									crossAxisAlignment: CrossAxisAlignment.start,
+									children: [
+										Text(
+											option.deck.name,
+											style: theme.textTheme.titleMedium?.copyWith(
+												color: ready ? scheme.onSurface : scheme.onSurfaceVariant,
+											),
+										),
+										const SizedBox(height: 4),
+										Text(
+											ready
+												? l10n.battleDeckReady(option.learnedCount)
+												: l10n.battleDeckNotReady(BattleRules.minLearnedCards, option.learnedCount),
+											style: theme.textTheme.bodySmall?.copyWith(
+												color: ready ? colors.success : scheme.onSurfaceVariant,
+												fontWeight: ready ? FontWeight.w600 : FontWeight.w400,
+											),
+										),
+										if (!ready) ...[
+											const SizedBox(height: 8),
+											ClipRRect(
+												borderRadius: BorderRadius.circular(999),
+												child: LinearProgressIndicator(
+													value: unlockProgress,
+													minHeight: 5,
+													backgroundColor: scheme.surfaceContainerHighest,
+												),
+											),
+										],
+									],
+								),
+							),
+							if (ready) ...[
+								const SizedBox(width: 8),
+								Icon(Icons.chevron_right_rounded, color: scheme.primary),
+							],
+						],
+					),
 				),
 			),
 		);

@@ -9,6 +9,7 @@ import '../common/error_reporter.dart';
 import '../common/failure_view.dart';
 import '../import/import_page.dart';
 import '../study/study_page.dart';
+import '../theme/app_theme.dart';
 import 'card_browser_page.dart';
 import 'deck_dialogs.dart';
 import 'deck_list_cubit.dart';
@@ -83,15 +84,22 @@ class _DecksView extends StatelessWidget {
 	@override
 	Widget build(BuildContext context) {
 		final l10n = AppLocalizations.of(context);
+		final theme = Theme.of(context);
 		return Scaffold(
 			appBar: AppBar(
 				title: Text(l10n.decksTitle),
 				actions: [
-					IconButton(
-						key: const Key('decks.create'),
-						tooltip: l10n.deckCreate,
-						icon: const Icon(Icons.create_new_folder_outlined),
-						onPressed: () => _createDeck(context),
+					Padding(
+						padding: const EdgeInsets.only(right: 8),
+						child: IconButton.filledTonal(
+							key: const Key('decks.create'),
+							tooltip: l10n.deckCreate,
+							style: IconButton.styleFrom(
+								backgroundColor: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.7),
+							),
+							icon: const Icon(Icons.create_new_folder_outlined),
+							onPressed: () => _createDeck(context),
+						),
 					),
 				],
 			),
@@ -111,14 +119,33 @@ class _DecksView extends StatelessWidget {
 					DeckListLoaded(:final decks) when decks.isEmpty => Center(
 						child: Padding(
 							padding: const EdgeInsets.all(32),
-							child: Text(l10n.decksEmpty, textAlign: TextAlign.center),
+							child: Column(
+								mainAxisSize: MainAxisSize.min,
+								children: [
+									Container(
+										width: 76,
+										height: 76,
+										decoration: BoxDecoration(
+											color: theme.colorScheme.primaryContainer.withValues(alpha: 0.6),
+											shape: BoxShape.circle,
+										),
+										child: Icon(Icons.style_rounded, size: 38, color: theme.colorScheme.primary),
+									),
+									const SizedBox(height: 16),
+									Text(
+										l10n.decksEmpty,
+										textAlign: TextAlign.center,
+										style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.5),
+									),
+								],
+							),
 						),
 					),
 					DeckListLoaded(:final decks) => ListView.separated(
-						padding: const EdgeInsets.only(bottom: 96),
+						padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
 						itemCount: decks.length,
-						separatorBuilder: (_, __) => const Divider(height: 1),
-						itemBuilder: (context, index) => _DeckTile(
+						separatorBuilder: (_, __) => const SizedBox(height: 12),
+						itemBuilder: (context, index) => _DeckCard(
 							overview: decks[index],
 							onAction: (action) => _onAction(context, decks[index], action),
 						),
@@ -129,8 +156,8 @@ class _DecksView extends StatelessWidget {
 	}
 }
 
-class _DeckTile extends StatelessWidget {
-	const _DeckTile({required this.overview, required this.onAction});
+class _DeckCard extends StatelessWidget {
+	const _DeckCard({required this.overview, required this.onAction});
 
 	final DeckOverview overview;
 	final ValueChanged<_DeckAction> onAction;
@@ -138,34 +165,129 @@ class _DeckTile extends StatelessWidget {
 	@override
 	Widget build(BuildContext context) {
 		final l10n = AppLocalizations.of(context);
+		final theme = Theme.of(context);
+		final scheme = theme.colorScheme;
+		final colors = AppColors.of(context);
 		final deck = overview.deck;
 		final mastery = overview.mastery;
-		final source = switch (deck.source) {
-			DeckSource.builtIn => l10n.deckSourceBuiltIn,
-			DeckSource.ankiImport => l10n.deckSourceImported,
-			DeckSource.userCreated => l10n.deckSourceUser,
+		final percent = (mastery.completion * 100).round();
+
+		final (String source, IconData sourceIcon, Color badgeBg, Color badgeFg) = switch (deck.source) {
+			DeckSource.builtIn => (l10n.deckSourceBuiltIn, Icons.verified_outlined, colors.infoContainer, colors.onInfoContainer),
+			DeckSource.ankiImport => (l10n.deckSourceImported, Icons.inventory_2_outlined, scheme.primaryContainer, scheme.onPrimaryContainer),
+			DeckSource.userCreated => (l10n.deckSourceUser, Icons.edit_note_rounded, colors.successContainer, colors.onSuccessContainer),
 		};
-		return ListTile(
+
+		return Card(
 			key: Key('deck.${deck.id.value}'),
-			title: Text(deck.name),
-			subtitle: Column(
-				crossAxisAlignment: CrossAxisAlignment.start,
-				children: [
-					Text('$source・${l10n.deckCardCounts(mastery.newCount, mastery.learningCount, mastery.youngCount + mastery.matureCount)}'),
-					const SizedBox(height: 6),
-					LinearProgressIndicator(value: mastery.completion),
-				],
-			),
-			onTap: () => onAction(_DeckAction.study),
-			trailing: PopupMenuButton<_DeckAction>(
-				key: Key('deck.menu.${deck.id.value}'),
-				onSelected: onAction,
-				itemBuilder: (_) => [
-					PopupMenuItem(value: _DeckAction.study, child: Text(l10n.deckStudy)),
-					PopupMenuItem(value: _DeckAction.browse, child: Text(l10n.deckBrowse)),
-					if (deck.isContentEditable) PopupMenuItem(value: _DeckAction.addCard, child: Text(l10n.deckAddCard)),
-					PopupMenuItem(value: _DeckAction.delete, child: Text(l10n.deckDelete)),
-				],
+			clipBehavior: Clip.antiAlias,
+			child: InkWell(
+				onTap: () => onAction(_DeckAction.study),
+				child: Padding(
+					padding: const EdgeInsets.fromLTRB(16, 14, 8, 16),
+					child: Column(
+						crossAxisAlignment: CrossAxisAlignment.start,
+						children: [
+							Row(
+								crossAxisAlignment: CrossAxisAlignment.start,
+								children: [
+									Expanded(
+										child: Column(
+											crossAxisAlignment: CrossAxisAlignment.start,
+											children: [
+												Container(
+													padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+													decoration: BoxDecoration(
+														color: badgeBg,
+														borderRadius: BorderRadius.circular(8),
+													),
+													child: Row(
+														mainAxisSize: MainAxisSize.min,
+														children: [
+															Icon(sourceIcon, size: 13, color: badgeFg),
+															const SizedBox(width: 4),
+															Text(
+																source,
+																style: theme.textTheme.labelSmall?.copyWith(color: badgeFg, fontWeight: FontWeight.w600),
+															),
+														],
+													),
+												),
+												const SizedBox(height: 8),
+												Text(deck.name, style: theme.textTheme.titleMedium),
+											],
+										),
+									),
+									PopupMenuButton<_DeckAction>(
+										key: Key('deck.menu.${deck.id.value}'),
+										onSelected: onAction,
+										icon: Icon(Icons.more_vert_rounded, color: scheme.onSurfaceVariant),
+										itemBuilder: (_) => [
+											PopupMenuItem(
+												value: _DeckAction.study,
+												child: Row(children: [const Icon(Icons.play_arrow_rounded, size: 20), const SizedBox(width: 10), Text(l10n.deckStudy)]),
+											),
+											PopupMenuItem(
+												value: _DeckAction.browse,
+												child: Row(children: [const Icon(Icons.menu_book_outlined, size: 20), const SizedBox(width: 10), Text(l10n.deckBrowse)]),
+											),
+											if (deck.isContentEditable)
+												PopupMenuItem(
+													value: _DeckAction.addCard,
+													child: Row(children: [const Icon(Icons.add_circle_outline_rounded, size: 20), const SizedBox(width: 10), Text(l10n.deckAddCard)]),
+												),
+											PopupMenuItem(
+												value: _DeckAction.delete,
+												child: Row(
+													children: [
+														Icon(Icons.delete_outline_rounded, size: 20, color: scheme.error),
+														const SizedBox(width: 10),
+														Text(l10n.deckDelete, style: TextStyle(color: scheme.error)),
+													],
+												),
+											),
+										],
+									),
+								],
+							),
+							const SizedBox(height: 8),
+							Padding(
+								padding: const EdgeInsets.only(right: 8),
+								child: Column(
+									crossAxisAlignment: CrossAxisAlignment.start,
+									children: [
+										Row(
+											children: [
+												Expanded(
+													child: Text(
+														l10n.deckCardCounts(mastery.newCount, mastery.learningCount, mastery.youngCount + mastery.matureCount),
+														style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+													),
+												),
+												Text(
+													'$percent%',
+													style: theme.textTheme.labelMedium?.copyWith(
+														color: scheme.primary,
+														fontFeatures: const [FontFeature.tabularFigures()],
+													),
+												),
+											],
+										),
+										const SizedBox(height: 8),
+										ClipRRect(
+											borderRadius: BorderRadius.circular(999),
+											child: LinearProgressIndicator(
+												value: mastery.completion,
+												minHeight: 7,
+												backgroundColor: scheme.surfaceContainerHighest,
+											),
+										),
+									],
+								),
+							),
+						],
+					),
+				),
 			),
 		);
 	}

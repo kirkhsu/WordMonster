@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/domain.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../common/error_messages.dart';
+import '../theme/app_theme.dart';
 
 /// Asks for a deck name. Returns null when cancelled.
 Future<String?> showCreateDeckDialog(BuildContext context) {
@@ -31,6 +32,7 @@ class _CreateDeckDialogState extends State<_CreateDeckDialog> {
 	Widget build(BuildContext context) {
 		final l10n = AppLocalizations.of(context);
 		return AlertDialog(
+			icon: Icon(Icons.create_new_folder_outlined, color: Theme.of(context).colorScheme.primary, size: 28),
 			title: Text(l10n.deckCreate),
 			content: TextField(
 				key: const Key('deck.nameField'),
@@ -57,6 +59,7 @@ Future<bool> confirmDeleteDeck(BuildContext context, String deckName) async {
 	final confirmed = await showDialog<bool>(
 		context: context,
 		builder: (context) => AlertDialog(
+			icon: Icon(Icons.warning_amber_rounded, color: Theme.of(context).colorScheme.error, size: 30),
 			title: Text(l10n.deckDeleteConfirmTitle(deckName)),
 			content: Text(l10n.deckDeleteConfirmBody),
 			actions: [
@@ -123,28 +126,49 @@ class _AddCardDialogState extends State<_AddCardDialog> {
 	@override
 	Widget build(BuildContext context) {
 		final l10n = AppLocalizations.of(context);
-		Widget field(Key key, TextEditingController controller, String label, {int maxLines = 1}) => TextField(
-			key: key,
-			controller: controller,
-			maxLines: maxLines,
-			decoration: InputDecoration(labelText: label),
+		final colors = AppColors.of(context);
+		Widget field(Key key, TextEditingController controller, String label, {int maxLines = 1}) => Padding(
+			padding: const EdgeInsets.only(bottom: 12),
+			child: TextField(
+				key: key,
+				controller: controller,
+				maxLines: maxLines,
+				decoration: InputDecoration(labelText: label),
+			),
 		);
 		return AlertDialog(
 			title: Text(widget.initial == null ? l10n.deckAddCard : l10n.cardEdit),
-			content: SingleChildScrollView(
-				child: Column(
-					mainAxisSize: MainAxisSize.min,
-					children: [
-						field(const Key('card.headword'), _headword, l10n.cardHeadword),
-						field(const Key('card.meaning'), _meaning, l10n.cardMeaning, maxLines: 3),
-						field(const Key('card.partOfSpeech'), _partOfSpeech, l10n.cardPartOfSpeech),
-						field(const Key('card.phonetic'), _phonetic, l10n.cardPhonetic),
-						field(const Key('card.example'), _example, l10n.cardExample, maxLines: 3),
-						if (_error != null) ...[
-							const SizedBox(height: 8),
-							Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+			content: SizedBox(
+				width: 400,
+				child: SingleChildScrollView(
+					child: Column(
+						mainAxisSize: MainAxisSize.min,
+						crossAxisAlignment: CrossAxisAlignment.stretch,
+						children: [
+							field(const Key('card.headword'), _headword, l10n.cardHeadword),
+							field(const Key('card.meaning'), _meaning, l10n.cardMeaning, maxLines: 3),
+							field(const Key('card.partOfSpeech'), _partOfSpeech, l10n.cardPartOfSpeech),
+							field(const Key('card.phonetic'), _phonetic, l10n.cardPhonetic),
+							field(const Key('card.example'), _example, l10n.cardExample, maxLines: 3),
+							if (_error != null)
+								Container(
+									padding: const EdgeInsets.all(12),
+									decoration: BoxDecoration(
+										color: colors.dangerContainer,
+										borderRadius: BorderRadius.circular(12),
+									),
+									child: Row(
+										children: [
+											Icon(Icons.error_outline_rounded, size: 18, color: colors.onDangerContainer),
+											const SizedBox(width: 8),
+											Expanded(
+												child: Text(_error!, style: TextStyle(color: colors.onDangerContainer, fontSize: 13)),
+											),
+										],
+									),
+								),
 						],
-					],
+					),
 				),
 			),
 			actions: [
