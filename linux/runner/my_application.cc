@@ -33,7 +33,34 @@ static void my_application_activate(GApplication* application) {
   // gtk_header_bar_set_show_close_button(header_bar, TRUE);
   // gtk_window_set_titlebar(window, GTK_WIDGET(header_bar));
 
-  gtk_window_set_title(window, "word_monster");
+  gtk_window_set_title(window, "WordMonster");
+
+  g_autofree gchar* exe_path = g_file_read_link("/proc/self/exe", nullptr);
+  if (exe_path != nullptr) {
+    g_autofree gchar* exe_dir = g_path_get_dirname(exe_path);
+    g_autofree gchar* icon_path =
+        g_build_filename(exe_dir, "data", "app_icon.png", nullptr);
+    if (g_file_test(icon_path, G_FILE_TEST_EXISTS)) {
+      // X11 _NET_WM_ICON has a ~256 KB property limit, so pass scaled pixbufs
+      // (48px & 128px) instead of a raw 512px pixbuf (~1 MB).
+      GList* icons = nullptr;
+      GdkPixbuf* icon_128 =
+          gdk_pixbuf_new_from_file_at_scale(icon_path, 128, 128, TRUE, nullptr);
+      if (icon_128 != nullptr) {
+        icons = g_list_append(icons, icon_128);
+      }
+      GdkPixbuf* icon_48 =
+          gdk_pixbuf_new_from_file_at_scale(icon_path, 48, 48, TRUE, nullptr);
+      if (icon_48 != nullptr) {
+        icons = g_list_append(icons, icon_48);
+      }
+      if (icons != nullptr) {
+        gtk_window_set_icon_list(window, icons);
+        gtk_window_set_default_icon_list(icons);
+        g_list_free_full(icons, g_object_unref);
+      }
+    }
+  }
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
   fl_dart_project_set_dart_entrypoint_arguments(

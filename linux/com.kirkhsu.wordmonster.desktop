@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=WordMonster
+Comment=English vocabulary app with FSRS spaced repetition and monster battles
+Exec=word_monster
+Icon=com.kirkhsu.wordmonster
+Categories=Education;Languages;
+Terminal=false
+StartupWMClass=com.kirkhsu.wordmonster
