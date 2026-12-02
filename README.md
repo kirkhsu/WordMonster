@@ -2,21 +2,21 @@
 
 WordMonster 是一款英文單字學習 App，用 **FSRS 間隔重複**排程複習，再加上**怪獸戰鬥**小遊戲提高學習動機。目標使用者是母語為中文、想背英文單字的學生與上班族。
 
-- 平台：Flutter（iOS / Android，開發與整合測試也可在 Linux 桌面執行）
+- 平台：Flutter（iOS / Android / Linux 桌面，支援淺色與深色主題）
 - 資料：離線優先，存在本機 SQLite，並用 SQLite3MultipleCiphers 加密；沒有帳號，也沒有雲端同步
 
 ## 功能
 
 | 模組 | 說明 |
 |---|---|
-| 卡組管理 | 建立、編輯、刪除卡組與單字卡（單字、詞性、中文釋義、例句、音標） |
-| Anki 匯入 | 匯入 `.apkg` 卡組（含音訊），重複匯入時依策略略過或覆蓋，失敗的筆數會列在報告中 |
+| 卡組管理 | 建立、編輯、刪除與搜尋單字卡（單字、詞性、中文釋義、例句、音標） |
+| Anki 匯入 | 匯入 `.apkg` 卡組（含音訊），可即時預覽與對應欄位，重複單字依策略略過或覆蓋 |
 | 學習 / 複習 | 翻卡後自評 Again / Hard / Good / Easy，依 FSRS 計算下次複習時間 |
 | 每日複習 | 今日到期的卡片加上每日新卡上限；另有弱點練習（錯題本） |
 | 怪獸戰鬥 | 四選一選擇題，答對攻擊怪獸、答錯扣血；作答結果會回寫 SRS 排程 |
-| 遊戲化 | 經驗值、等級、怪獸收集 |
-| 進度統計 | 每日學習數、連續天數（Streak）、熟練度分佈、未來到期預測 |
-| 其他 | TTS 發音、每日複習提醒（本機推播）、學習資料匯出與還原 |
+| 遊戲化 | 經驗值、等級、怪獸圖鑑收集與怪獸屬性檢視 |
+| 進度統計 | 每日學習數、連續天數（Streak）、熟練度分佈、週／月到期預測與歷史紀錄 |
+| 語音與其他 | 單字與例句離線發音（匯入音檔優先，無音檔時退回平台 TTS）、每日複習提醒、學習資料備份匯出與還原 |
 
 完整需求請見 [`docs/01-srs.md`](docs/01-srs.md)。
 
@@ -30,12 +30,14 @@ lib/
 │                    # progress, learner, monster, battle, import, shared
 ├── application/     # Use cases and ports (interfaces implemented by infrastructure)
 ├── infrastructure/  # drift/sqlite persistence, FSRS adapter, Anki importer (ACL),
-│                    # TTS/audio, notifications, backup, secure storage, word bank
-├── presentation/    # Screens and BLoCs: today, study, deck, import, battle,
-│                    # collection, monster, progress, backup, settings
-├── app/             # App root and dependency injection (get_it)
+│                    # audio/TTS (flutter_tts & Linux CLI speech), notifications,
+│                    # backup, secure storage, word bank
+├── presentation/    # Material 3 theme & screens/BLoCs: theme, today, study, deck,
+│                    # import, battle, collection, monster, progress, backup, settings
+├── app/             # App root, home shell and dependency injection (get_it)
 └── l10n/            # ARB files and generated localizations
 assets/
+├── icon/                   # Master 1024x1024 app icon, adaptive foreground & monochrome glyph
 ├── monsters/species.json   # Monster species definitions
 └── word_bank/index.json    # Built-in word bank index
 ```
@@ -53,11 +55,15 @@ assets/
 ## 開發環境
 
 - Flutter stable，Dart SDK `^3.10.0`（目前在 Flutter 3.50.1 / Dart 3.14.0 上驗證過）
-- Linux 桌面執行需要 `libsecret`（用來保存資料庫金鑰），例如在 Ubuntu 上：
+- Linux 桌面開發與執行相依套件（Ubuntu / Debian）：
 
 	```bash
-	sudo apt install libsecret-1-dev
+	sudo apt install libsecret-1-dev gstreamer1.0-plugins-good speech-dispatcher
 	```
+
+	- `libsecret-1-dev`：保存加密資料庫金鑰
+	- `gstreamer1.0-plugins-good`：播放匯入的 MP3 音檔（`audioplayers`）
+	- 離線語音合成：Linux 會自動依序偵測本機引擎 **`pico2wave` → `spd-say` → `espeak-ng` → `espeak`**。預設透過 `speech-dispatcher`（`spd-say`）即可發音；若希望英文發音更自然，可選裝 `sudo apt install libttspico-utils`（`pico2wave`，位在 `multiverse` / `non-free` 套件庫）。
 
 ## 快速開始
 
@@ -73,11 +79,28 @@ flutter gen-l10n
 flutter run
 ```
 
+## 打包與發佈
+
+專案根目錄提供 [`Makefile`](Makefile) 管理建置與跨平台打包，版本號統一從 [`pubspec.yaml`](pubspec.yaml) 的 `version:` 讀取（發版前更新 `MAJOR.MINOR.PATCH+BUILD`，`.deb` 會自動轉為 `MAJOR.MINOR.PATCH-BUILD`）：
+
+```bash
+make             # 顯示所有可用指令與目前版本號
+make deb         # 編譯 Linux Release 並封裝為 build/deb/word-monster_<版號>_<架構>.deb
+make deb-install # 本機安裝剛打包好的 .deb（會自動補齊執行期相依套件）
+make deb-purge   # 移除系統安裝的 word-monster 套件
+make apk         # 打包 Android Release APK
+make appbundle   # 打包 Android Release AAB
+make ios         # 編譯 iOS Release（不簽章）
+```
+
+> **Linux 移除個人資料說明**：`sudo apt purge word-monster` 依 Debian 規範只會移除系統套件檔案（`/opt/word-monster`、桌面啟動器與圖示），保留使用者家目錄資料。若要連同學習紀錄徹底清空，請一併移除 `~/.local/share/com.kirkhsu.wordmonster` 與 GNOME Keyring 內的 `word_monster.db_key.v1` 金鑰。
+
 ## 測試
 
 ```bash
-# Unit and widget tests
-flutter test
+# Static analysis & unit / widget tests
+make analyze
+make test
 
 # Skip tests that need third-party decks in apkgs/
 flutter test --exclude-tags integration

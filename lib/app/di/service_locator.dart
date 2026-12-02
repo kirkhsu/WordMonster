@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math';
 
 import 'package:drift/drift.dart';
@@ -22,6 +23,7 @@ import '../../application/study/review_recorder.dart';
 import '../../application/study/study_service.dart';
 import '../../domain/domain.dart';
 import '../../infrastructure/anki/apkg_archive_reader.dart';
+import '../../infrastructure/audio/linux_speech_backend.dart';
 import '../../infrastructure/audio/pronunciation_player.dart';
 import '../../infrastructure/backup/zip_backup_store.dart';
 import '../../infrastructure/battle/in_memory_battle_session_repository.dart';
@@ -79,8 +81,16 @@ Future<void> configureDependencies({
 	final ids = RandomIdGenerator();
 	final media = FileMediaStore(appDataPath);
 	// Platform plugins are created only when no test double is supplied.
-	final pronunciationPlayer = pronunciation ??
-		AudioFirstPronunciationPlayer(media: media, audio: AudioplayersBackend(), speech: FlutterTtsBackend());
+	final PronunciationPlayer pronunciationPlayer;
+	if (pronunciation != null) {
+		pronunciationPlayer = pronunciation;
+	} else {
+		final audioBackend = AudioplayersBackend();
+		final speechBackend = Platform.isLinux
+			? LinuxSpeechBackend(audio: audioBackend, tempPath: tempPath)
+			: FlutterTtsBackend();
+		pronunciationPlayer = AudioFirstPronunciationPlayer(media: media, audio: audioBackend, speech: speechBackend);
+	}
 	final reminderScheduler = reminders ?? LocalNotificationReminderScheduler();
 	final learnerService = LearnerService(learner: learner, reminders: reminderScheduler, unitOfWork: unitOfWork);
 
