@@ -6,4 +6,4 @@ Exec=word_monster
 Icon=com.kirkhsu.wordmonster
 Categories=Education;Languages;
 Terminal=false
-StartupWMClass=com.kirkhsu.wordmonster
+StartupWMClass=WordMonster
