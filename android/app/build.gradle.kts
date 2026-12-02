@@ -6,7 +6,9 @@ plugins {
 
 android {
     namespace = "com.kirkhsu.wordmonster"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications and androidx.core 1.19 require compiling
+    // against API 37 (approved 2026-12-01). targetSdk / minSdk are unchanged.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

@@ -874,17 +874,35 @@ abstract class AppLocalizations {
   /// **'{label} {count} 張（{percent}%）'**
   String progressLegendItem(String label, int count, int percent);
 
+  /// No description provided for @progressRange.
+  ///
+  /// In zh, this message translates to:
+  /// **'圖表範圍'**
+  String get progressRange;
+
+  /// No description provided for @progressRangeWeek.
+  ///
+  /// In zh, this message translates to:
+  /// **'週'**
+  String get progressRangeWeek;
+
+  /// No description provided for @progressRangeMonth.
+  ///
+  /// In zh, this message translates to:
+  /// **'月'**
+  String get progressRangeMonth;
+
   /// No description provided for @progressForecast.
   ///
   /// In zh, this message translates to:
-  /// **'未來 14 天到期'**
-  String get progressForecast;
+  /// **'未來 {days} 天到期'**
+  String progressForecast(int days);
 
   /// No description provided for @progressHistory.
   ///
   /// In zh, this message translates to:
-  /// **'近 14 天作答'**
-  String get progressHistory;
+  /// **'近 {days} 天作答'**
+  String progressHistory(int days);
 
   /// No description provided for @progressBarTooltip.
   ///
@@ -1077,6 +1095,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'這張卡片沒有錄音，而且這台裝置不支援語音合成。'**
   String get pronounceUnavailable;
+
+  /// No description provided for @pronounceExample.
+  ///
+  /// In zh, this message translates to:
+  /// **'朗讀例句'**
+  String get pronounceExample;
+
+  /// No description provided for @pronounceExampleUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'這台裝置不支援語音合成，無法朗讀例句。'**
+  String get pronounceExampleUnavailable;
 
   /// No description provided for @importTarget.
   ///

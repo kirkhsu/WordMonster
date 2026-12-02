@@ -1,6 +1,6 @@
 # WordMonster — 階段四：物件導向實作（OOP）
 
-> 狀態：✅ 第 1～7 步已完成並驗證（Flutter 3.50.1 / Dart 3.14.0）
+> 狀態：✅ 第 1～7c 步已完成並驗證（Flutter 3.50.1 / Dart 3.14.0）
 > 前置文件：[01-srs.md](01-srs.md)、[02-ooa.md](02-ooa.md)、[03-ood.md](03-ood.md)
 
 ## 1. 實作範圍與進度
@@ -14,8 +14,11 @@
 | 5 | Progress + 統計（經驗值、等級、Streak、熟練度、到期預測、活動歷史） | ✅ 累計 245 個測試全部通過 |
 | 6a | Presentation：App 架構、DI、在地化、今日首頁、學習複習、卡組與匯入 | ✅ 累計 253 個測試全部通過；Linux 桌面版實機 integration test 通過 |
 | 6b | Presentation：戰鬥、圖鑑、進度統計 | ✅ 累計 258 個測試全部通過；Linux 實機 integration test 通過 |
-| 7a | 卡片瀏覽／編輯／刪除、匯入到既有卡組、設定、發音、每日提醒 | ✅ 累計 286 個測試全部通過；Linux 實機 integration test 通過；Android 設定已套用（建置未驗證） |
+| 7a | 卡片瀏覽／編輯／刪除、匯入到既有卡組、設定、發音、每日提醒 | ✅ 累計 286 個測試全部通過；Linux 實機 integration test 通過；Android 設定已套用（建置已於 7d 驗證） |
 | 7b | 備份匯出與還原、內建卡組匯入機制 | ✅ 累計 305 個測試全部通過；Linux 實機 3 個整合測試通過 |
+| 7c | 統計圖表週／月切換（FR-10）、例句朗讀（FR-12） | ✅ 累計 320 個測試全部通過；Linux 實機 3 個整合測試通過 |
+| 7d | Android 建置驗證 | ✅ debug／release APK 建置成功；compileSdk 改為 37 |
+| 7e | Android 模擬器驗證 | ✅ 3 個既有整合測試＋4 個 Android 平台測試全部通過（API 36 模擬器） |
 
 ## 2. 第 1 步交付的檔案
 
@@ -367,7 +370,7 @@ DISPLAY=:0 flutter test integration_test/app_flow_test.dart -d linux \
 
 ### 3D.5 尚未涵蓋（後續處理）
 
-- 內建單字庫的字表內容（FR-15，機制已完成，字表來源待定；ECDICT 查核結果見 7a 報告）。
+- 內建單字庫的字表內容（FR-15，2026-12-01 調降為 Should；機制已完成，字表來源待定；ECDICT 查核結果見 7a 報告）。
 - Android / iOS 實機驗證（加密資料庫、Keystore / Keychain、檔案選擇器、匯入效能）。
 
 ## 3E. 第 6b 步交付的檔案
@@ -446,7 +449,7 @@ DISPLAY=:0 flutter test integration_test/battle_flow_test.dart -d linux --dart-d
 
 ### 3F.3 Android 設定（2026-12-01 核准並套用）
 
-組織規範要求變更工具鏈旗標前取得同意；使用者已核准，已套用以下設定。⚠️ 本機沒有 Android SDK，**Android 建置尚未驗證**。
+組織規範要求變更工具鏈旗標前取得同意；使用者已核准，已套用以下設定。✅ Android 建置已於 7d 驗證（見 3I）。
 
 1. `android/app/build.gradle.kts`（README：v10 起**即使不用定時通知也必須**開啟 desugaring）
 
@@ -516,13 +519,113 @@ dependencies {
 | 備份往返（測試） | 兩個獨立資料庫模擬換機：卡片狀態、微秒時間戳、紀錄、設定、進度、收藏、音檔全部一致 |
 | 拒絕的備份（測試） | 非 zip、非 WordMonster、較新版本、路徑穿越、違反 Domain 不變條件（錯誤訊息不含單字內容）、音檔路徑指向資料夾外；以上皆不影響原有資料 |
 | Linux 實機（真實規模） | GRE 7,511 張＋7,511 音檔：**匯出 0.9 秒（27 MB）、還原 2.2 秒** |
-| 未驗證 | Android／iOS 分享面板、Android 建置（本機無 SDK） |
+| 未驗證 | Android／iOS 分享面板（Android 建置已於 7d 驗證） |
 
 ### 3G.4 測試抓到並修正的問題
 
 | 問題 | 處理 |
 |---|---|
 | 還原時先進入「處理中」再跳出確認對話框，使用者尚未確認就看到處理中 | 改為先確認、再顯示進度 |
+
+## 3H. 第 7c 步
+
+### 3H.1 交付內容
+
+| 功能 | 主要檔案 |
+|---|---|
+| 週／月切換（FR-10，C-56） | `presentation/progress/progress_cubit.dart`（`ChartRange`、`selectRange`）、`progress_page.dart`（`SegmentedButton`）、`charts.dart`（x 軸標籤定位） |
+| 例句朗讀（FR-12，C-57） | `application/pronunciation/speakable_text.dart`、`PronunciationPlayer.speakExample`、`PronounceButton.example`、`study_page.dart` |
+
+### 3H.2 驗證
+
+| 項目 | 結果 |
+|---|---|
+| `flutter analyze` | No issues found |
+| `flutter test` | 320 / 320 通過（+15）；畫面測試連續 5 次通過；覆蓋率 90.4% |
+| 圖表標籤 | 測試：手機寬度（296px 放 30 根長條）下首、中、尾標籤都在圖表內且不重疊 |
+| 快速切換 | 測試：月的查詢還沒回來就切回週，最後顯示的仍是週 |
+| 例句擷取 | 以真實 TOEFL、GRE 卡組的例句欄抽樣：TOEFL「英文句 + 中文翻譯」只念英文句；GRE 筆記欄只取出 `【例】` 後的英文句，類比記號（含 `=`）不念 |
+| Linux 實機 | 3 個整合測試通過；月檢視截圖確認 30 根長條與標籤位置正確 |
+| 未驗證 | 實際語音輸出（Linux 沒有 TTS，按鈕會提示「這台裝置不支援語音合成」；需 Android／iOS 實機） |
+
+### 3H.3 測試抓到並修正的問題
+
+| 問題 | 處理 |
+|---|---|
+| 30 根長條時每欄約 10px，標籤放在欄內會超出圖表右緣 | 標籤改為定位：首個貼左、末個貼右、中間置中於該長條 |
+| GRE 筆記中的類比記號（`glimmer: dazzle = murmur: resound`）被當成例句 | 含 `=` 的片段不朗讀 |
+
+## 3I. 第 7d 步：Android 建置驗證（2026-12-01）
+
+### 3I.1 建置環境
+
+| 項目 | 版本 |
+|---|---|
+| Android SDK | `~/.local/opt`：platforms android-36、android-37.0，build-tools 36.1.0，NDK 28.2.13676358（使用者核准安裝並接受授權） |
+| JDK | OpenJDK 25（`flutter config --jdk-dir`）；本機的 JDK 21 只有 JRE、沒有 `javac`，Gradle 9.5 支援 Java 25 |
+| Gradle／AGP／Kotlin | 9.5.0／9.3.1／2.4.20 |
+
+### 3I.2 建置抓到並修正的問題
+
+| 問題 | 處理 |
+|---|---|
+| `flutter_local_notifications` 與 `androidx.core 1.19.0` 要求 compileSdk ≥ 37，Flutter 預設為 36，`checkDebugAarMetadata` 失敗 | `android/app/build.gradle.kts`：`compileSdk = 37`（使用者核准）；targetSdk 36、minSdk 24 不變 |
+
+### 3I.3 結果
+
+| 項目 | 結果 |
+|---|---|
+| `flutter build apk --debug` | ✅ 成功 |
+| `flutter build apk --release` | ✅ 成功（R8、desugaring 正常），68.1 MB（含 arm64-v8a、armeabi-v7a、x86_64 三種 ABI） |
+| 原生函式庫 | 三種 ABI 都包含 `libsqlite3mc.so`（加密資料庫，C-1） |
+| Manifest | minSdk 24、targetSdk 36；權限只有 `POST_NOTIFICATIONS`、`RECEIVE_BOOT_COMPLETED`、`VIBRATE`（與 AGP 自動加入的動態 receiver 權限），**沒有 `INTERNET`**，符合離線優先；開機重排提醒的 receiver 都是 `exported=false` |
+| 簽章 | ⚠️ release APK 目前以 **Android Debug 金鑰**簽署（Flutter 範本預設），上架前必須設定正式金鑰 |
+| 警告（不影響建置） | `flutter_tts` 仍套用 Kotlin Gradle Plugin，未來的 Flutter 版本會拒絕建置，需等套件更新 |
+| 未驗證 | 實際執行（已於 7e 在模擬器驗證，見 3J） |
+
+## 3J. 第 7e 步：Android 模擬器驗證（2026-12-02）
+
+### 3J.1 環境
+
+`system-images;android-36;google_apis_playstore;x86_64`（Pixel 7 尺寸 1080×2400，KVM 加速），內建 Google TTS 引擎。AVD 名稱 `wm_api36`。
+
+### 3J.2 執行方式
+
+```bash
+export PATH=/home/ubuntu/flutter/flutter/bin:$HOME/.local/opt/platform-tools:$PATH
+$HOME/.local/opt/emulator/emulator -avd wm_api36 -no-window -no-snapshot -gpu swiftshader_indirect &
+adb push apkgs/GRE.apkg /data/local/tmp/GRE.apkg
+
+# Existing end-to-end tests (apkg path is on the device)
+flutter test integration_test/app_flow_test.dart -d emulator-5554 --dart-define=APKG_PATH=/data/local/tmp/GRE.apkg
+
+# Android platform adapters; the host script grants the notification
+# permission and drives the share sheet / document picker with adb
+tool/android_platform_host.sh emulator-5554 /tmp/shots pick.wmbackup &
+flutter test integration_test/android_platform_test.dart -d emulator-5554 --dart-define=PICK_BACKUP=pick.wmbackup
+```
+
+`android_platform_test.dart` 在 Android 以外的平台會自動略過。
+
+### 3J.3 結果
+
+| 項目 | 結果 |
+|---|---|
+| 加密資料庫＋Android Keystore（`app_flow_test`） | ✅ 金鑰存入 Keystore；資料庫檔頭不是 `SQLite format 3`（已加密） |
+| 匯入真實 GRE 卡組（7,511 張＋音檔） | ✅ 6.0～7.8 秒（**debug 建置**）；匯入時進度圈持續轉動，UI 沒有卡住 |
+| 戰鬥、圖鑑、進度（`battle_flow_test`） | ✅ |
+| 備份匯出／還原 7,511 張＋7,511 音檔（`backup_flow_test`） | ✅ 匯出 1.6 秒（27 MB）、還原 3.2 秒 |
+| 每日提醒（FR-13） | ✅ 權限授予後排程成功；重新排程是取代而不是新增；取消後沒有待發通知 |
+| TTS（FR-12） | ✅ 偵測到 `com.google.android.tts`、支援 en-US；實際合成例句產生 62 KB 音訊；單字與例句都回傳 `spokeText` |
+| 音檔播放 | ✅ `audioplayers` 播放本機 WAV 並收到播放完成事件 |
+| 分享面板（FR-14 匯出） | ✅ 顯示「Sharing 1 file: wordmonster-test.wmbackup」，可分享到 Drive、Gmail、Quick Share |
+| 檔案選擇器（FR-14 還原） | ✅ 從 Download 選取 `.wmbackup` 後可讀到內容。`file_selector` 會把檔案複製到快取並改成 `.bin` 副檔名；還原只驗證內容、不看副檔名，因此不受影響 |
+| 畫面（主機每 1.5 秒截圖） | ✅ 手機尺寸下中文字型、匯入、學習、戰鬥、進度（含月檢視 30 根長條與深色模式）都正常 |
+| 未驗證 | 定時通知實際跳出（非精確排程，時間不可控）、實際聽到聲音、release 建置的匯入效能、真機（低階裝置效能、各廠牌 Keystore）、iOS |
+
+### 3J.4 對 R6（匯入移到背景 isolate）的影響
+
+在 debug 建置的模擬器上匯入 GRE 卡組需要 6～8 秒，期間 UI 仍保持回應（每處理 100 筆讓出一次事件迴圈，C-36）。目前**不需要**做 R6；等拿到低階真機的 release 建置數據後再評估。
 
 ## 4. 與 OOD 的差異（實作時的語言限制調整）
 
@@ -700,4 +803,36 @@ feat(app): add backup export/restore and built-in deck provisioning
 - BuiltInDeckProvisioner with licence-annotated asset word lists;
   upgrades keep learning progress
 - Android: core library desugaring and notification boot receivers
+```
+
+第 7c 步：
+
+```
+feat(app): add week/month chart range and example sentence speech
+
+- Progress charts switch between 7 and 30 days (FR-10); only the charts
+  reload and superseded range requests are dropped
+- Axis labels pinned to the chart edges so 30 bars fit a phone screen
+- Read example sentences aloud with text-to-speech (FR-12); only the
+  English part of mixed English/Chinese example fields is spoken
+```
+
+第 7d 步：
+
+```
+build(android): compile against API 37 for notification plugin
+
+- flutter_local_notifications and androidx.core 1.19 require compileSdk 37
+- targetSdk and minSdk unchanged; debug and release APKs verified
+```
+
+第 7e 步：
+
+```
+test(android): verify platform adapters on an Android emulator
+
+- Android integration test for reminders, text-to-speech, audio playback,
+  share sheet and document picker (skipped on other platforms)
+- Host script grants notification permission and drives system UI via adb
+- Reminder assertion in the app flow test is now platform aware
 ```

@@ -46,7 +46,6 @@ class SimpleBarChart extends StatelessWidget {
 		final color = ChartColors.series(theme.brightness);
 		final maxValue = data.fold<int>(0, (max, d) => d.value > max ? d.value : max);
 		final labelStyle = theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
-		final labelled = {0, data.length ~/ 2, data.length - 1};
 
 		return Column(
 			crossAxisAlignment: CrossAxisAlignment.start,
@@ -91,17 +90,39 @@ class SimpleBarChart extends StatelessWidget {
 				),
 				Divider(height: 1, thickness: 1, color: theme.colorScheme.outlineVariant),
 				const SizedBox(height: 4),
-				Row(
+				if (data.isNotEmpty) _axisLabels(labelStyle),
+			],
+		);
+	}
+
+	/// First, middle and last labels. Columns get narrow on a month of data
+	/// (about 10px on a phone), so labels are positioned rather than placed in
+	/// their columns: the first starts at the left edge, the last ends at the
+	/// right edge, the middle one is centred under its bar.
+	Widget _axisLabels(TextStyle? style) {
+		Text label(int index) => Text(data[index].label, style: style, maxLines: 1, softWrap: false);
+		final last = data.length - 1;
+		final middle = data.length ~/ 2;
+		return LayoutBuilder(
+			// Full width so the right-aligned label sits at the chart's edge.
+			builder: (context, constraints) => SizedBox(
+				width: constraints.maxWidth,
+				child: Stack(
+					clipBehavior: Clip.none,
 					children: [
-						for (var i = 0; i < data.length; i++)
-							Expanded(
-								child: labelled.contains(i)
-									? Text(data[i].label, style: labelStyle, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.visible, softWrap: false)
-									: const SizedBox.shrink(),
+						// Invisible text gives the row its height.
+						Opacity(opacity: 0, child: Text('0', style: style)),
+						Positioned(left: 0, top: 0, child: label(0)),
+						if (middle != 0 && middle != last)
+							Positioned(
+								left: constraints.maxWidth * (middle + 0.5) / data.length,
+								top: 0,
+								child: FractionalTranslation(translation: const Offset(-0.5, 0), child: label(middle)),
 							),
+						if (last != 0) Positioned(right: 0, top: 0, child: label(last)),
 					],
 				),
-			],
+			),
 		);
 	}
 }

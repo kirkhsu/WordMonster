@@ -145,6 +145,58 @@ void main() {
 		expect(find.text('這張卡片沒有錄音，而且這台裝置不支援語音合成。'), findsOneWidget);
 	});
 
+	testWidgets('study card reads the English example after the answer is revealed (FR-12)', (tester) async {
+		// Arrange
+		final pronunciation = FakePronunciationPlayer()..result = PronunciationResult.unavailable;
+		await setUpApp(pronunciation: pronunciation);
+		await seedDeck([
+			Card.createNew(
+				id: const CardId('a'),
+				deckId: testDeckId,
+				content: WordContent(headword: 'abandon', meaningZh: '放棄', exampleSentence: 'They abandoned the ship. 他們棄船了。'),
+			),
+		]);
+		await tester.pumpWidget(const WordMonsterApp());
+		await tester.pumpAndSettle();
+		await tester.tap(find.byKey(const Key('today.startDaily')));
+		await tester.pumpAndSettle();
+		expect(find.byKey(const Key('pronounce.example')), findsNothing, reason: 'the example is part of the answer');
+
+		// Act
+		await tester.tap(find.byKey(const Key('study.reveal')));
+		await tester.pumpAndSettle();
+		await tester.tap(find.byKey(const Key('pronounce.example')));
+		await tester.pumpAndSettle();
+
+		// Assert
+		expect(pronunciation.pronounced, ['example:They abandoned the ship. 他們棄船了。']);
+		expect(find.text('這台裝置不支援語音合成，無法朗讀例句。'), findsOneWidget);
+	});
+
+	testWidgets('study card offers no example button when the example has no English', (tester) async {
+		// Arrange
+		await setUpApp();
+		await seedDeck([
+			Card.createNew(
+				id: const CardId('a'),
+				deckId: testDeckId,
+				content: WordContent(headword: 'abandon', meaningZh: '放棄', exampleSentence: '他放棄了。'),
+			),
+		]);
+		await tester.pumpWidget(const WordMonsterApp());
+		await tester.pumpAndSettle();
+		await tester.tap(find.byKey(const Key('today.startDaily')));
+		await tester.pumpAndSettle();
+
+		// Act
+		await tester.tap(find.byKey(const Key('study.reveal')));
+		await tester.pumpAndSettle();
+
+		// Assert
+		expect(find.byKey(const Key('study.example')), findsOneWidget);
+		expect(find.byKey(const Key('pronounce.example')), findsNothing);
+	});
+
 	testWidgets('import into an existing deck skips words it already has', (tester) async {
 		// Arrange
 		final picker = FakeFilePicker();

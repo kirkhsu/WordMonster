@@ -442,10 +442,23 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get progressForecast => '未來 14 天到期';
+  String get progressRange => '圖表範圍';
 
   @override
-  String get progressHistory => '近 14 天作答';
+  String get progressRangeWeek => '週';
+
+  @override
+  String get progressRangeMonth => '月';
+
+  @override
+  String progressForecast(int days) {
+    return '未來 $days 天到期';
+  }
+
+  @override
+  String progressHistory(int days) {
+    return '近 $days 天作答';
+  }
 
   @override
   String progressBarTooltip(String date, int count) {
@@ -554,6 +567,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get pronounceUnavailable => '這張卡片沒有錄音，而且這台裝置不支援語音合成。';
+
+  @override
+  String get pronounceExample => '朗讀例句';
+
+  @override
+  String get pronounceExampleUnavailable => '這台裝置不支援語音合成，無法朗讀例句。';
 
   @override
   String get importTarget => '匯入到';

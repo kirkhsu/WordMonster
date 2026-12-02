@@ -104,13 +104,32 @@ class _ProgressView extends StatelessWidget {
 							legendText: (segment, percent) => l10n.progressLegendItem(segment.label, segment.value, percent),
 						),
 				),
+				Padding(
+					padding: const EdgeInsets.only(top: 8, bottom: 8),
+					child: Align(
+						alignment: Alignment.centerRight,
+						child: Semantics(
+							label: l10n.progressRange,
+							child: SegmentedButton<ChartRange>(
+								key: const Key('progress.range'),
+								showSelectedIcon: false,
+								segments: [
+									ButtonSegment(value: ChartRange.week, label: Text(l10n.progressRangeWeek, key: const Key('progress.range.week'))),
+									ButtonSegment(value: ChartRange.month, label: Text(l10n.progressRangeMonth, key: const Key('progress.range.month'))),
+								],
+								selected: {state.range},
+								onSelectionChanged: (selection) => context.read<ProgressCubit>().selectRange(selection.single),
+							),
+						),
+					),
+				),
 				section(
-					l10n.progressForecast,
+					l10n.progressForecast(state.range.days),
 					key: const Key('progress.forecast'),
 					Column(children: [SimpleBarChart(data: forecast, maxLabel: l10n.progressChartMax), table(forecast)]),
 				),
 				section(
-					l10n.progressHistory,
+					l10n.progressHistory(state.range.days),
 					key: const Key('progress.history'),
 					Column(children: [SimpleBarChart(data: history, maxLabel: l10n.progressChartMax), table(history)]),
 				),

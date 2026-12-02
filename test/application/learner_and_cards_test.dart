@@ -252,6 +252,41 @@ void main() {
 			// Assert
 			expect(result, PronunciationResult.unavailable);
 		});
+
+		test('reads only the English part of the example, never the recording', () async {
+			// Arrange
+			final source = File('${workDir.path}/src.mp3')..writeAsBytesSync([1]);
+			final ref = await media.saveAudio(deckId: testDeckId, cardId: const CardId('a'), sourcePath: source.path, originalFileName: 'a.mp3');
+			final content = WordContent(
+				headword: 'abandon',
+				meaningZh: '放棄',
+				exampleSentence: 'Do not abandon yourself to drinking. 不要沉溺於飲酒。',
+			).withAudioRef(ref);
+
+			// Act
+			final result = await player.speakExample(content);
+
+			// Assert
+			expect(result, PronunciationResult.spokeText);
+			expect(speech.spoken, ['Do not abandon yourself to drinking.']);
+			expect(audio.played, isEmpty);
+		});
+
+		test('example is unavailable without English text or a speech engine', () async {
+			// Arrange
+			final noEnglish = WordContent(headword: 'abandon', meaningZh: '放棄', exampleSentence: '他放棄了。');
+			final english = WordContent(headword: 'abandon', meaningZh: '放棄', exampleSentence: 'They abandoned the ship.');
+
+			// Act
+			final withoutExample = await player.speakExample(sampleContent());
+			final withoutEnglish = await player.speakExample(noEnglish);
+			speech.available = false;
+			final withoutEngine = await player.speakExample(english);
+
+			// Assert
+			expect([withoutExample, withoutEnglish, withoutEngine], everyElement(PronunciationResult.unavailable));
+			expect(speech.spoken, isEmpty);
+		});
 	});
 
 	group('LocalNotificationReminderScheduler.nextOccurrence', () {

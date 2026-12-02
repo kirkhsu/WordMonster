@@ -157,6 +157,43 @@ void main() {
 		expect(find.descendant(of: find.byKey(const Key('progress.history')), matching: find.text('12/1')), findsWidgets);
 	});
 
+	testWidgets('progress charts switch between a week and a month (FR-10)', (tester) async {
+		// Arrange
+		await setUpApp();
+		await seedDeck([reviewTestCard(id: 'due', dueAt: DateTime(2026, 12, 20), scheduledDays: 30)]);
+		await openTab(tester, '進度');
+		final forecast = find.byKey(const Key('progress.forecast'));
+		final history = find.byKey(const Key('progress.history'));
+		final month = find.byKey(const Key('progress.range.month'));
+		final week = find.byKey(const Key('progress.range.week'));
+		expect(find.text('未來 7 天到期'), findsOneWidget);
+		expect(find.descendant(of: forecast, matching: find.text('最多 0')), findsOneWidget, reason: 'the card is due outside the first week');
+
+		// Act
+		await tester.ensureVisible(month);
+		await tester.pumpAndSettle();
+		await tester.tap(month);
+		await tester.pumpAndSettle();
+
+		// Assert: both charts cover 30 days; the card due on 12/20 now shows up
+		expect(find.text('未來 30 天到期'), findsOneWidget);
+		expect(find.descendant(of: forecast, matching: find.text('最多 1')), findsOneWidget);
+		await bringIntoView(tester, history);
+		expect(find.text('近 30 天作答'), findsOneWidget);
+		expect(find.descendant(of: history, matching: find.text('11/2')), findsOneWidget, reason: 'first axis label');
+		expect(find.descendant(of: history, matching: find.text('12/1')), findsOneWidget, reason: 'last axis label');
+
+		// Act: scroll back up (the list disposed the toggle) and pick a week
+		await tester.scrollUntilVisible(week, -100);
+		await tester.ensureVisible(week);
+		await tester.pumpAndSettle();
+		await tester.tap(week);
+		await tester.pumpAndSettle();
+
+		// Assert
+		expect(find.text('未來 7 天到期'), findsOneWidget);
+	});
+
 	testWidgets('monster avatars render for every rarity and as a silhouette', (tester) async {
 		// Arrange
 		final species = [

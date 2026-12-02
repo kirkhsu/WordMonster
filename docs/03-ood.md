@@ -13,7 +13,7 @@
 | Q-J | 技術棧 | `flutter_bloc` + `get_it` + `drift`（加密改為 SQLite3MultipleCiphers，見 0.1 節） |
 | Q-K | 新增事件 | 新增 `DailyQueueCompleted` |
 
-### 0.1 階段四實作期間的設計變更（C-1～C-51 已確認；C-52～C-55 待確認）
+### 0.1 階段四實作期間的設計變更（C-1～C-57 已確認）
 
 | # | 變更 | 原因 |
 |---|---|---|
@@ -72,6 +72,8 @@
 | C-53 | （7b）新增 port `BackupStore`（`ZipBackupStore`）與 `BackupService`；格式 `.wmbackup`＝zip（`manifest.json`、`data.json`、`media/…`）；還原時每筆資料經 Domain 建構子驗證、單一交易取代全部資料、交易提交後才替換音檔資料夾；還原後在本機重新套用提醒設定 | FR-14（含還原，已確認） |
 | C-54 | （7b）`ReviewLogRepository.appendAll`；新增 `InvalidBackupException`、`UnsupportedBackupVersionException`；`FileMediaStore.invalidateDirectoryCache` | 還原效能；錯誤可辨識；還原後資料夾快取失效 |
 | C-55 | （7b）Presentation port `BackupFileGateway`：桌面用存檔對話框，Android／iOS 寫入暫存後以分享面板交出（`share_plus`），因 `file_selector` 在行動平台沒有存檔對話框 | 平台差異 |
+| C-56 | （7c）統計圖表加入「週／月」切換（`ChartRange`：週 = 7 天、月 = 30 天，每天一根長條）；到期預測與作答歷史同步切換，預設為週（原固定 14 天）；切換時只重新查詢圖表，較慢的舊請求結果會被丟棄；x 軸標籤改為首尾貼齊圖表邊緣 | FR-10；30 根長條在手機上每欄約 10px，標籤放在欄內會超出圖表 |
+| C-57 | （7c）`PronunciationPlayer` 新增 `speakExample(content)`：只用 TTS（匯入音檔只有單字錄音）；朗讀前由 `SpeakableText.example` 取出英文部分（遇到中日韓文字就切段，保留至少 3 個英文單字、且不含 `=` 的片段，上限 300 字）；沒有可朗讀的英文時不顯示按鈕；例句屬於答案，翻面後才出現 | FR-12；真實卡組的例句欄常混有中文翻譯與筆記，直接交給英文語音會亂念 |
 
 ## 1. 模組分層設計
 

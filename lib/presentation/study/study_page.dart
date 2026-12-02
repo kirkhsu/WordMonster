@@ -85,7 +85,8 @@ class _CardView extends StatelessWidget {
 											Text(content.meaningZh, key: const Key('study.meaning'), style: theme.textTheme.titleLarge, textAlign: TextAlign.center),
 											if (content.exampleSentence != null) ...[
 												const SizedBox(height: 16),
-												Text(content.exampleSentence!, style: theme.textTheme.bodyLarge?.copyWith(fontStyle: FontStyle.italic), textAlign: TextAlign.center),
+												Text(content.exampleSentence!, key: const Key('study.example'), style: theme.textTheme.bodyLarge?.copyWith(fontStyle: FontStyle.italic), textAlign: TextAlign.center),
+												if (PronounceButton.hasSpeakableExample(content)) PronounceButton.example(content: content),
 											],
 										],
 									],

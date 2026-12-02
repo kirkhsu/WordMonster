@@ -80,6 +80,12 @@ final class FakePronunciationPlayer implements PronunciationPlayer {
 		pronounced.add(content.headword);
 		return result;
 	}
+
+	@override
+	Future<PronunciationResult> speakExample(WordContent content) async {
+		pronounced.add('example:${content.exampleSentence}');
+		return result;
+	}
 }
 
 /// Records reminder calls; support and permission are configurable.

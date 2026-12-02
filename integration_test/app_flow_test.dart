@@ -103,10 +103,18 @@ void main() {
 		await tester.tap(find.text('今日'));
 		await tester.pumpAndSettle();
 
-		// Settings: Linux cannot schedule notifications, so the switch is disabled
+		// Settings: Linux cannot schedule notifications, so the switch is
+		// disabled; Android and iOS can.
 		await tester.tap(find.byKey(const Key('today.settings')));
 		await tester.pumpAndSettle();
-		expect(find.text('這個平台不支援定時提醒'), findsOneWidget);
+		final reminderSwitch = tester.widget<SwitchListTile>(find.byKey(const Key('settings.reminder')));
+		if (Platform.isLinux) {
+			expect(find.text('這個平台不支援定時提醒'), findsOneWidget);
+			expect(reminderSwitch.onChanged, isNull);
+		} else {
+			expect(find.text('這個平台不支援定時提醒'), findsNothing);
+			expect(reminderSwitch.onChanged, isNotNull);
+		}
 		await checkpoint(tester, '04c_settings');
 		await tester.tap(find.byType(BackButton));
 		await checkpoint(tester, '05_today_with_cards');

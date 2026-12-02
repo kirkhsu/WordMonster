@@ -6,6 +6,7 @@ import 'package:logging/logging.dart';
 
 import '../../application/ports/media_store.dart';
 import '../../application/ports/pronunciation_player.dart';
+import '../../application/pronunciation/speakable_text.dart';
 import '../../domain/domain.dart';
 
 /// Plays a local audio file.
@@ -54,6 +55,16 @@ final class AudioFirstPronunciationPlayer implements PronunciationPlayer {
 			return PronunciationResult.spokeText;
 		}
 		return PronunciationResult.unavailable;
+	}
+
+	@override
+	Future<PronunciationResult> speakExample(WordContent content) async {
+		final text = SpeakableText.example(content.exampleSentence);
+		if (text == null || !_speech.isAvailable) {
+			return PronunciationResult.unavailable;
+		}
+		await _speech.speak(text);
+		return PronunciationResult.spokeText;
 	}
 }
 

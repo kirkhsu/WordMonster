@@ -2,22 +2,33 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/di/service_locator.dart';
 import '../../application/ports/pronunciation_player.dart';
+import '../../application/pronunciation/speakable_text.dart';
 import '../../domain/domain.dart' show WordContent;
 import '../../l10n/generated/app_localizations.dart';
 import 'error_reporter.dart';
 
-/// Speaker button that pronounces a word (FR-12). Tells the learner when
-/// the device can neither play a recording nor synthesize speech.
+/// Speaker button that pronounces a word or reads its example sentence
+/// (FR-12). Tells the learner when nothing can be played on this device.
 class PronounceButton extends StatelessWidget {
-	const PronounceButton({super.key, required this.content});
+	/// Pronounces the headword.
+	const PronounceButton({super.key, required this.content}) : example = false;
+
+	/// Reads the example sentence. Build it only when [hasSpeakableExample].
+	const PronounceButton.example({super.key, required this.content}) : example = true;
 
 	final WordContent content;
+	final bool example;
 
-	Future<void> _pronounce(BuildContext context) async {
+	/// Whether the example sentence has English text to read.
+	static bool hasSpeakableExample(WordContent content) => SpeakableText.example(content.exampleSentence) != null;
+
+	Future<void> _play(BuildContext context) async {
 		final messenger = ScaffoldMessenger.of(context);
-		final unavailable = AppLocalizations.of(context).pronounceUnavailable;
+		final l10n = AppLocalizations.of(context);
+		final unavailable = example ? l10n.pronounceExampleUnavailable : l10n.pronounceUnavailable;
+		final player = locator<PronunciationPlayer>();
 		try {
-			final result = await locator<PronunciationPlayer>().pronounce(content);
+			final result = example ? await player.speakExample(content) : await player.pronounce(content);
 			if (result == PronunciationResult.unavailable) {
 				messenger.showSnackBar(SnackBar(content: Text(unavailable)));
 			}
@@ -29,11 +40,12 @@ class PronounceButton extends StatelessWidget {
 
 	@override
 	Widget build(BuildContext context) {
+		final l10n = AppLocalizations.of(context);
 		return IconButton(
-			key: const Key('pronounce'),
-			tooltip: AppLocalizations.of(context).pronounce,
-			icon: const Icon(Icons.volume_up),
-			onPressed: () => _pronounce(context),
+			key: Key(example ? 'pronounce.example' : 'pronounce'),
+			tooltip: example ? l10n.pronounceExample : l10n.pronounce,
+			icon: Icon(example ? Icons.record_voice_over_outlined : Icons.volume_up),
+			onPressed: () => _play(context),
 		);
 	}
 }

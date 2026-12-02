@@ -87,6 +87,14 @@ void main() {
 		await tester.scrollUntilVisible(find.byKey(const Key('progress.history')), 300);
 		await checkpoint(tester, '17_progress_charts');
 
+		// FR-10: a month of bars, then back to the week for the dark-mode shot.
+		await tester.scrollUntilVisible(find.byKey(const Key('progress.range.month')), -300);
+		await tester.tap(find.byKey(const Key('progress.range.month')));
+		await tester.pumpAndSettle();
+		expect(find.text('近 30 天作答', skipOffstage: false), findsOneWidget);
+		await tester.scrollUntilVisible(find.byKey(const Key('progress.history')), 300);
+		await checkpoint(tester, '17b_progress_month');
+
 		// Dark mode uses its own validated chart steps (ChartColors).
 		tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
 		addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
