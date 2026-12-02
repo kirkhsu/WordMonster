@@ -7,6 +7,7 @@ APP_ID := com.kirkhsu.wordmonster
 MAINTAINER ?= WordMonster <dev@wordmonster.local>
 
 RAW_VERSION := $(shell awk '/^version:/ {print $$2; exit}' pubspec.yaml)
+SEMVER := $(word 1,$(subst +, ,$(RAW_VERSION)))
 DEB_VERSION := $(subst +,-,$(RAW_VERSION))
 ARCH := $(shell dpkg --print-architecture 2>/dev/null || echo amd64)
 LINUX_ARCH := $(if $(filter arm64,$(ARCH)),arm64,x64)
@@ -15,7 +16,11 @@ LINUX_BUNDLE := build/linux/$(LINUX_ARCH)/release/bundle
 DEB_STAGE := build/deb/$(PKG_NAME)_$(DEB_VERSION)_$(ARCH)
 DEB_OUT := build/deb/$(PKG_NAME)_$(DEB_VERSION)_$(ARCH).deb
 
-.PHONY: help analyze test linux deb deb-install deb-purge apk appbundle ios clean
+WEBOS_STAGE := build/webos/app
+WEBOS_PKG_STAGE := build/webos/pkg
+WEBOS_IPK := build/webos/$(APP_ID)_$(SEMVER)_all.ipk
+
+.PHONY: help analyze test linux deb deb-install deb-purge web webos apk appbundle ios clean
 
 help: ## 顯示可用指令與目前版本號
 	@echo "WordMonster Build & Package (pubspec version: $(RAW_VERSION) -> deb: $(DEB_VERSION))"
@@ -85,6 +90,41 @@ deb-install: ## 本機安裝已打包好的 .deb 檔
 deb-purge: ## 完整移除系統內的 word-monster 套件 (不含個人資料)
 	sudo apt purge "$(PKG_NAME)"
 
+web: ## 編譯離線可用的 Flutter Web 版 (含 CanvasKit 與 sqlite3.wasm)
+	$(FLUTTER) build web --release --no-web-resources-cdn --no-wasm-dry-run
+
+webos: web ## 打包 LG webOS TV .ipk 安裝檔 (自動同步 pubspec.yaml 版號)
+	@rm -rf "$(WEBOS_STAGE)" "$(WEBOS_PKG_STAGE)" "$(WEBOS_IPK)"
+	@mkdir -p "$(WEBOS_STAGE)" build/webos
+	@cp -a build/web/. "$(WEBOS_STAGE)/"
+	@sed -i 's|<base href="/">|<base href="./">|' "$(WEBOS_STAGE)/index.html"
+	@cp webos/icon.png webos/largeIcon.png webos/splashBackground.png "$(WEBOS_STAGE)/"
+	@sed 's|"version": *"[^"]*"|"version": "$(SEMVER)"|' webos/appinfo.json > "$(WEBOS_STAGE)/appinfo.json"
+	@if command -v ares-package >/dev/null 2>&1; then \
+		ares-package --no-minify -o build/webos "$(WEBOS_STAGE)"; \
+	else \
+		mkdir -p "$(WEBOS_PKG_STAGE)/data/usr/palm/applications/$(APP_ID)" "$(WEBOS_PKG_STAGE)/control"; \
+		cp -a "$(WEBOS_STAGE)/." "$(WEBOS_PKG_STAGE)/data/usr/palm/applications/$(APP_ID)/"; \
+		INSTALLED_SIZE=$$(du -sk "$(WEBOS_PKG_STAGE)/data" | awk '{print $$1}'); \
+		{ \
+			echo "Package: $(APP_ID)"; \
+			echo "Version: $(SEMVER)"; \
+			echo "Section: misc"; \
+			echo "Priority: optional"; \
+			echo "Architecture: all"; \
+			echo "Installed-Size: $$INSTALLED_SIZE"; \
+			echo "Maintainer: $(MAINTAINER)"; \
+			echo "Description: WordMonster for LG webOS TV"; \
+			echo "webOS-Package-Format-Version: 2"; \
+			echo "webOS-Packager-Version: 1.0.0"; \
+		} > "$(WEBOS_PKG_STAGE)/control/control"; \
+		printf "2.0\n" > "$(WEBOS_PKG_STAGE)/debian-binary"; \
+		tar -czf "$(WEBOS_PKG_STAGE)/control.tar.gz" --owner=0 --group=0 -C "$(WEBOS_PKG_STAGE)/control" .; \
+		tar -czf "$(WEBOS_PKG_STAGE)/data.tar.gz" --owner=0 --group=0 -C "$(WEBOS_PKG_STAGE)/data" .; \
+		(cd "$(WEBOS_PKG_STAGE)" && ar rcs "../../../$(WEBOS_IPK)" debian-binary control.tar.gz data.tar.gz); \
+	fi
+	@echo "Built: $(WEBOS_IPK)"
+
 apk: ## 打包 Android Release APK
 	$(FLUTTER) build apk --release
 
@@ -95,5 +135,5 @@ ios: ## 編譯 iOS Release (不簽章，供後續 Xcode 封裝)
 	$(FLUTTER) build ios --release --no-codesign
 
 clean: ## 清除 build 與暫存檔
-	rm -rf build/deb
+	rm -rf build/deb build/webos
 	$(FLUTTER) clean

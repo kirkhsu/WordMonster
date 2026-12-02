@@ -1,0 +1,16 @@
+{
+  "id": "com.kirkhsu.wordmonster",
+  "version": "0.1.0",
+  "vendor": "WordMonster",
+  "type": "web",
+  "main": "index.html",
+  "title": "WordMonster",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "splashBackground": "splashBackground.png",
+  "iconColor": "#4F3CC9",
+  "bgColor": "#4F3CC9",
+  "resolution": "1920x1080",
+  "disableBackHistoryAPI": true,
+  "handlesRelaunch": false
+}

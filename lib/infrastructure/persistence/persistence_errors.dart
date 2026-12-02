@@ -4,7 +4,7 @@ import 'package:drift/drift.dart';
 // from this library, which drift marks experimental. Re-check on upgrades.
 // ignore: experimental_member_use
 import 'package:drift/remote.dart' show DriftRemoteException;
-import 'package:sqlite3/sqlite3.dart' show SqliteException;
+import 'package:sqlite3/common.dart' show SqliteException;
 
 import '../../application/ports/infrastructure_exception.dart';
 

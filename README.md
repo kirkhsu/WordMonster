@@ -2,8 +2,8 @@
 
 WordMonster 是一款英文單字學習 App，用 **FSRS 間隔重複**排程複習，再加上**怪獸戰鬥**小遊戲提高學習動機。目標使用者是母語為中文、想背英文單字的學生與上班族。
 
-- 平台：Flutter（iOS / Android / Android TV / Linux 桌面，支援淺色與深色主題）
-- 資料：離線優先，存在本機 SQLite，並用 SQLite3MultipleCiphers 加密；沒有帳號，也沒有雲端同步
+- 平台：Flutter（iOS / Android / Android TV / Linux 桌面 / Web & LG webOS TV，支援淺色與深色主題）
+- 資料：離線優先；原生平台存在本機 SQLite 並以 SQLite3MultipleCiphers 加密，Web／webOS 則使用 `sqlite3.wasm` + IndexedDB 持久化；沒有帳號，也沒有雲端同步
 
 ## 功能
 
@@ -89,12 +89,21 @@ make             # 顯示所有可用指令與目前版本號
 make deb         # 編譯 Linux Release 並封裝為 build/deb/word-monster_<版號>_<架構>.deb
 make deb-install # 本機安裝剛打包好的 .deb（會自動補齊執行期相依套件）
 make deb-purge   # 移除系統安裝的 word-monster 套件
+make web         # 編譯離線可用的 Flutter Web 版（含 CanvasKit 與 sqlite3.wasm）
+make webos       # 封裝 LG webOS TV 安裝檔 build/webos/com.kirkhsu.wordmonster_<版號>_all.ipk
 make apk         # 打包 Android Release APK
 make appbundle   # 打包 Android Release AAB
 make ios         # 編譯 iOS Release（不簽章）
 ```
 
 > **Linux 移除個人資料說明**：`sudo apt purge word-monster` 依 Debian 規範只會移除系統套件檔案（`/opt/word-monster`、桌面啟動器與圖示），保留使用者家目錄資料。若要連同學習紀錄徹底清空，請一併移除 `~/.local/share/com.kirkhsu.wordmonster` 與 GNOME Keyring 內的 `word_monster.db_key.v1` 金鑰。
+>
+> **LG webOS TV 安裝方式**：開啟電視開發者模式後，透過 LG CLI 安裝並啟動：
+> ```bash
+> ares-install --device <tv-name> build/webos/com.kirkhsu.wordmonster_*.ipk
+> ares-launch --device <tv-name> com.kirkhsu.wordmonster
+> ```
+> （若電腦有安裝 `@webos-tools/cli`，`make webos` 會優先使用 `ares-package`；未安裝時會自動以系統 `ar` + `tar` 產出相容的 webOS IPK v2 套件。註：Web／webOS 端不支援本機 `.apkg` 匯入、檔案備份與排程提醒，語音合成使用瀏覽器 Web Speech API。）
 
 ## 測試
 

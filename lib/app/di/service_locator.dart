@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:math';
 
 import 'package:drift/drift.dart';
@@ -22,16 +21,10 @@ import '../../application/progress/progress_query_service.dart';
 import '../../application/study/review_recorder.dart';
 import '../../application/study/study_service.dart';
 import '../../domain/domain.dart';
-import '../../infrastructure/anki/apkg_archive_reader.dart';
-import '../../infrastructure/audio/linux_speech_backend.dart';
-import '../../infrastructure/audio/pronunciation_player.dart';
-import '../../infrastructure/backup/zip_backup_store.dart';
 import '../../infrastructure/battle/in_memory_battle_session_repository.dart';
 import '../../infrastructure/events/in_process_event_bus.dart';
 import '../../infrastructure/ids/random_id_generator.dart';
-import '../../infrastructure/media/file_media_store.dart';
 import '../../infrastructure/monster/asset_monster_species_repository.dart';
-import '../../infrastructure/notification/local_notification_reminder_scheduler.dart';
 import '../../infrastructure/persistence/app_database.dart';
 import '../../infrastructure/persistence/drift_card_repository.dart';
 import '../../infrastructure/persistence/drift_deck_repository.dart';
@@ -46,12 +39,14 @@ import '../../infrastructure/time/system_clock.dart';
 import '../../infrastructure/word_bank/asset_word_bank_source.dart';
 import '../../presentation/backup/backup_file_gateway.dart';
 import '../../presentation/import/apkg_file_picker.dart';
+import '../platform/platform_wiring.dart';
 
 /// Composition root: the only place that knows every layer (OOD 1.1).
 final GetIt locator = GetIt.instance;
 
 /// Wires the object graph. [executor] is the encrypted database in production
-/// and an in-memory database in tests; the optional overrides exist for tests.
+/// (or WASM IndexedDB database on Web / LG webOS) and an in-memory database in
+/// tests; the optional overrides exist for tests.
 Future<void> configureDependencies({
 	required QueryExecutor executor,
 	required String appDataPath,
@@ -79,19 +74,11 @@ Future<void> configureDependencies({
 	final unitOfWork = DriftUnitOfWork(db);
 	final eventBus = InProcessEventBus();
 	final ids = RandomIdGenerator();
-	final media = FileMediaStore(appDataPath);
+	final media = createDefaultMediaStore(appDataPath);
 	// Platform plugins are created only when no test double is supplied.
-	final PronunciationPlayer pronunciationPlayer;
-	if (pronunciation != null) {
-		pronunciationPlayer = pronunciation;
-	} else {
-		final audioBackend = AudioplayersBackend();
-		final speechBackend = Platform.isLinux
-			? LinuxSpeechBackend(audio: audioBackend, tempPath: tempPath)
-			: FlutterTtsBackend();
-		pronunciationPlayer = AudioFirstPronunciationPlayer(media: media, audio: audioBackend, speech: speechBackend);
-	}
-	final reminderScheduler = reminders ?? LocalNotificationReminderScheduler();
+	final pronunciationPlayer = pronunciation ??
+		createDefaultPronunciationPlayer(media: media, tempPath: tempPath);
+	final reminderScheduler = reminders ?? createDefaultReminderScheduler();
 	final learnerService = LearnerService(learner: learner, reminders: reminderScheduler, unitOfWork: unitOfWork);
 
 	final recorder = ReviewRecorder(
@@ -120,7 +107,7 @@ Future<void> configureDependencies({
 		..registerSingleton<PronunciationPlayer>(pronunciationPlayer)
 		..registerSingleton<LearnerService>(learnerService)
 		..registerSingleton<BackupService>(BackupService(
-			store: ZipBackupStore(db: db, media: media, appDataPath: appDataPath, clock: clock),
+			store: createDefaultBackupStore(db: db, media: media, appDataPath: appDataPath, clock: clock),
 			learner: learnerService,
 		))
 		..registerSingleton<BackupFileGateway>(backupFiles ?? SystemBackupFileGateway(tempPath: tempPath))
@@ -150,7 +137,7 @@ Future<void> configureDependencies({
 			ids: ids,
 		))
 		..registerSingleton<ImportDeckService>(ImportDeckService(
-			reader: ApkgArchiveReader(tempRootPath: tempPath),
+			reader: createDefaultAnkiReader(tempPath),
 			decks: decks,
 			cards: cards,
 			media: media,
